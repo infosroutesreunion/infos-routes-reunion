@@ -37,9 +37,12 @@
         </div>
       </div>
 
-      <button onclick="openReportModal()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
-        <span>+ Signaler</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <span id="adminBadge" class="hidden bg-red-600 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-lg tracking-wide">ADMIN ACTIF</span>
+        <button onclick="openReportModal()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
+          <span>+ Signaler</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -72,7 +75,7 @@
         <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
           🛣️ État des grands axes
         </h2>
-        <span class="text-xs text-slate-500">Cliquez sur un axe pour actualiser son état</span>
+        <span id="axesHelperText" class="text-xs text-slate-500">Point situation sur les axes principaux</span>
       </div>
 
       <div id="axesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -108,9 +111,14 @@
 
   </main>
 
-  <!-- Pied de page -->
-  <footer class="max-w-5xl mx-auto px-4 pt-10 pb-6 text-center text-xs text-slate-400">
+  <!-- Pied de page avec accès Admin discret -->
+  <footer class="max-w-5xl mx-auto px-4 pt-10 pb-6 text-center text-xs text-slate-400 space-y-2">
     <p>Infos Routes Réunion (974) • Service communautaire gratuit d'information routière</p>
+    <div>
+      <button id="adminToggleBtn" onclick="toggleAdmin()" class="inline-flex items-center gap-1.5 text-slate-400 hover:text-slate-700 underline cursor-pointer">
+        🔒 Accès Admin
+      </button>
+    </div>
   </footer>
 
   <!-- Bouton flottant mobile -->
@@ -153,18 +161,18 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Route / Commune</label>
-            <input id="repAxe" type="text" required placeholder="Ex: RN1 La Possession" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <input id="repAxe" type="text" required maxlength="60" placeholder="Ex: RN1 La Possession" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Précisions (sens, voie bloquée...)</label>
-          <textarea id="repDesc" rows="3" required placeholder="Ex: Voie de droite neutralisée juste avant la sortie Grande Chaloupe sens Nord -> Ouest." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+          <textarea id="repDesc" rows="3" required maxlength="280" placeholder="Ex: Voie de droite neutralisée juste avant la sortie Grande Chaloupe sens Nord -> Ouest." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Votre pseudo (optionnel)</label>
-          <input id="repAuteur" type="text" placeholder="Ex: Fred 974" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input id="repAuteur" type="text" maxlength="30" placeholder="Ex: Fred 974" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
@@ -175,7 +183,7 @@
     </div>
   </div>
 
-  <!-- Modale : Mettre à jour un grand axe -->
+  <!-- Modale : Mettre à jour un grand axe (Admin uniquement) -->
   <div id="axeModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
@@ -197,7 +205,7 @@
 
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Détail affiché sur la carte</label>
-          <input id="axeDetailInput" type="text" required placeholder="Ex: Basculement 2+1 voies en cours" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input id="axeDetailInput" type="text" required maxlength="140" placeholder="Ex: Basculement 2+1 voies en cours" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
@@ -215,6 +223,14 @@
       getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, query, orderBy, limit, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // PARAMÈTRES ADMIN & ANTI-SPAM (MODIFIABLES À VOLONTÉ)
+    // =========================================================================
+    const ADMIN_CODE = "9740";            // Votre code secret pour activer le mode Admin
+    const SPAM_COOLDOWN_SEC = 120;        // Délai minimum entre 2 publications (120s = 2 min)
+    const AUTO_RESOLVE_VOTES = 3;         // Nombre de votes "Terminé" pour masquer un signalement
+    // =========================================================================
 
     const firebaseConfig = {
       apiKey: "AIzaSyANfw_vN1dtzUlMcU4pbDxY3XE2R0Aiw00",
@@ -244,10 +260,48 @@
     };
 
     let db = null;
-    let isFirebaseReady = false;
+    let isAdmin = localStorage.getItem('irr_admin_mode') === 'true';
     let currentFilter = 'Tous';
     let allAxes = [...DEFAULT_AXES];
     let allReports = [];
+
+    function updateAdminUI() {
+      const badge = document.getElementById('adminBadge');
+      const btn = document.getElementById('adminToggleBtn');
+      const helper = document.getElementById('axesHelperText');
+
+      if (isAdmin) {
+        badge.classList.remove('hidden');
+        btn.innerHTML = '🔓 Quitter le mode Admin';
+        btn.className = 'inline-flex items-center gap-1.5 text-red-600 font-bold hover:text-red-800 underline cursor-pointer';
+        helper.textContent = 'Mode Admin : cliquez sur un axe pour le modifier';
+      } else {
+        badge.classList.add('hidden');
+        btn.innerHTML = '🔒 Accès Admin';
+        btn.className = 'inline-flex items-center gap-1.5 text-slate-400 hover:text-slate-700 underline cursor-pointer';
+        helper.textContent = 'Point situation sur les axes principaux';
+      }
+      renderAxes();
+      renderReports();
+    }
+
+    window.toggleAdmin = () => {
+      if (isAdmin) {
+        isAdmin = false;
+        localStorage.removeItem('irr_admin_mode');
+        updateAdminUI();
+        return;
+      }
+      const code = prompt('Entrez le code secret Admin :');
+      if (code === null) return;
+      if (code.trim() === ADMIN_CODE) {
+        isAdmin = true;
+        localStorage.setItem('irr_admin_mode', 'true');
+        updateAdminUI();
+      } else {
+        alert('Code Admin incorrect.');
+      }
+    };
 
     function timeAgo(timestamp) {
       if (!timestamp) return "À l'instant";
@@ -265,12 +319,31 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
     }
 
+    function getVotedMap() {
+      try {
+        return JSON.parse(localStorage.getItem('irr_voted_reports') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function setVoted(reportId, type) {
+      const map = getVotedMap();
+      map[reportId] = type;
+      localStorage.setItem('irr_voted_reports', JSON.stringify(map));
+    }
+
     function renderAxes() {
       const grid = document.getElementById('axesGrid');
       grid.innerHTML = allAxes.map(axe => {
         const st = STATUS_STYLES[axe.statut] || STATUS_STYLES.fluide;
+        const clickAttr = isAdmin ? `onclick="window.openAxeModal('${axe.id}')"` : '';
+        const cardStyle = isAdmin
+          ? 'bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between'
+          : 'bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between';
+
         return `
-          <div onclick="window.openAxeModal('${axe.id}')" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition cursor-pointer flex flex-col justify-between">
+          <div ${clickAttr} class="${cardStyle}">
             <div>
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">
@@ -282,9 +355,11 @@
               <h3 class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(axe.nom)}</h3>
               <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(axe.detail)}</p>
             </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex justify-end">
-              <span class="text-[11px] font-semibold text-amber-600 hover:text-amber-700">Actualiser &rarr;</span>
-            </div>
+            ${isAdmin ? `
+              <div class="mt-3 pt-2 border-t border-slate-100 flex justify-end">
+                <span class="text-[11px] font-bold text-amber-600">Modifier (Admin) &rarr;</span>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -292,6 +367,7 @@
 
     function renderReports() {
       const list = document.getElementById('reportsList');
+      const votedMap = getVotedMap();
       const filtered = currentFilter === 'Tous'
         ? allReports
         : allReports.filter(r => r.secteur === currentFilter);
@@ -308,33 +384,45 @@
         return;
       }
 
-      list.innerHTML = filtered.map(rep => `
-        <article class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="bg-slate-900 text-white text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(rep.type)}</span>
-              <span class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(rep.secteur)}</span>
-              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(rep.axe)}</span>
-            </div>
-            <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p>
-            <div class="text-xs text-slate-400 flex items-center gap-2 pt-0.5">
-              <span>Par <strong class="text-slate-600">${escapeHtml(rep.auteur || 'Automobiliste 974')}</strong></span>
-              <span>•</span>
-              <span>${timeAgo(rep.createdAt)}</span>
-            </div>
-          </div>
+      list.innerHTML = filtered.map(rep => {
+        const userVote = votedMap[rep.id];
+        const resolveVotes = rep.resolveVotes || 0;
 
-          <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
-            <button onclick="window.confirmReport('${rep.id}', ${rep.confirmations || 1})" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
-              <span>👍 Toujours en cours</span>
-              <span class="bg-emerald-600 text-white px-1.5 py-0.5 rounded-md text-[11px]">${rep.confirmations || 1}</span>
-            </button>
-            <button onclick="window.resolveReport('${rep.id}')" class="text-xs text-slate-400 hover:text-red-600 font-medium px-2 py-1 cursor-pointer">
-              ✓ Terminé / Résolu
-            </button>
-          </div>
-        </article>
-      `).join('');
+        return `
+          <article class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="bg-slate-900 text-white text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(rep.type)}</span>
+                <span class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(rep.secteur)}</span>
+                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(rep.axe)}</span>
+              </div>
+              <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p>
+              <div class="text-xs text-slate-400 flex items-center gap-2 pt-0.5">
+                <span>Par <strong class="text-slate-600">${escapeHtml(rep.auteur || 'Automobiliste 974')}</strong></span>
+                <span>•</span>
+                <span>${timeAgo(rep.createdAt)}</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+              <button onclick="window.confirmReport('${rep.id}', ${rep.confirmations || 1})" ${userVote ? 'disabled' : ''} class="${userVote === 'confirm' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'} disabled:opacity-75 border text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
+                <span>👍 Toujours en cours</span>
+                <span class="${userVote === 'confirm' ? 'bg-white text-emerald-700' : 'bg-emerald-600 text-white'} px-1.5 py-0.5 rounded-md text-[11px]">${rep.confirmations || 1}</span>
+              </button>
+
+              ${isAdmin ? `
+                <button onclick="window.adminResolveReport('${rep.id}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
+                  🗑️ Terminé (Admin)
+                </button>
+              ` : `
+                <button onclick="window.voteResolveReport('${rep.id}', ${resolveVotes})" ${userVote ? 'disabled' : ''} class="${userVote === 'resolve' ? 'text-slate-700 font-bold' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-60 text-xs font-medium px-2 py-1 cursor-pointer">
+                  ✓ Terminé ? (${resolveVotes}/${AUTO_RESOLVE_VOTES})
+                </button>
+              `}
+            </div>
+          </article>
+        `;
+      }).join('');
     }
 
     window.setFilter = (secteur) => {
@@ -347,10 +435,22 @@
       renderReports();
     };
 
-    window.openReportModal = () => document.getElementById('reportModal').classList.remove('hidden');
+    window.openReportModal = () => {
+      if (!isAdmin) {
+        const lastPost = Number(localStorage.getItem('irr_last_post_ts') || 0);
+        const elapsedSec = Math.floor((Date.now() - lastPost) / 1000);
+        if (elapsedSec < SPAM_COOLDOWN_SEC) {
+          const remaining = SPAM_COOLDOWN_SEC - elapsedSec;
+          alert(`Protection anti-spam : merci de patienter encore ${remaining} seconde(s) avant de publier un nouveau signalement.`);
+          return;
+        }
+      }
+      document.getElementById('reportModal').classList.remove('hidden');
+    };
     window.closeReportModal = () => document.getElementById('reportModal').classList.add('hidden');
 
     window.openAxeModal = (id) => {
+      if (!isAdmin) return;
       const axe = allAxes.find(a => a.id === id);
       if (!axe) return;
       document.getElementById('axeIdInput').value = axe.id;
@@ -363,6 +463,16 @@
 
     window.submitReport = async (e) => {
       e.preventDefault();
+
+      if (!isAdmin) {
+        const lastPost = Number(localStorage.getItem('irr_last_post_ts') || 0);
+        const elapsedSec = Math.floor((Date.now() - lastPost) / 1000);
+        if (elapsedSec < SPAM_COOLDOWN_SEC) {
+          alert(`Protection anti-spam : patientez encore ${SPAM_COOLDOWN_SEC - elapsedSec} seconde(s).`);
+          return;
+        }
+      }
+
       const btn = document.getElementById('submitReportBtn');
       btn.disabled = true;
       btn.textContent = 'Publication...';
@@ -372,13 +482,17 @@
         secteur: document.getElementById('repSecteur').value,
         axe: document.getElementById('repAxe').value.trim(),
         description: document.getElementById('repDesc').value.trim(),
-        auteur: document.getElementById('repAuteur').value.trim() || 'Automobiliste 974',
+        auteur: document.getElementById('repAuteur').value.trim() || (isAdmin ? 'Admin 974' : 'Automobiliste 974'),
         confirmations: 1,
+        resolveVotes: 0,
         createdAt: serverTimestamp()
       };
 
       try {
         await addDoc(collection(db, "signalements"), newReport);
+        if (!isAdmin) {
+          localStorage.setItem('irr_last_post_ts', String(Date.now()));
+        }
         document.getElementById('reportForm').reset();
         window.closeReportModal();
       } catch (err) {
@@ -390,16 +504,33 @@
     };
 
     window.confirmReport = async (id, currentCount) => {
+      const votedMap = getVotedMap();
+      if (votedMap[id]) return;
+      setVoted(id, 'confirm');
       await updateDoc(doc(db, "signalements", id), { confirmations: currentCount + 1 });
     };
 
-    window.resolveReport = async (id) => {
-      if (!confirm('Confirmer que cet incident est terminé et le retirer de la liste ?')) return;
+    window.voteResolveReport = async (id, currentResolveVotes) => {
+      const votedMap = getVotedMap();
+      if (votedMap[id]) return;
+      setVoted(id, 'resolve');
+      const nextVotes = currentResolveVotes + 1;
+      if (nextVotes >= AUTO_RESOLVE_VOTES) {
+        await deleteDoc(doc(db, "signalements", id));
+      } else {
+        await updateDoc(doc(db, "signalements", id), { resolveVotes: nextVotes });
+      }
+    };
+
+    window.adminResolveReport = async (id) => {
+      if (!isAdmin) return;
+      if (!confirm('Marquer cet événement comme terminé et le retirer immédiatement ?')) return;
       await deleteDoc(doc(db, "signalements", id));
     };
 
     window.submitAxeUpdate = async (e) => {
       e.preventDefault();
+      if (!isAdmin) return;
       const id = document.getElementById('axeIdInput').value;
       const statut = document.getElementById('axeStatutInput').value;
       const detail = document.getElementById('axeDetailInput').value.trim();
@@ -414,13 +545,11 @@
       window.closeAxeModal();
     };
 
-    renderAxes();
-    renderReports();
+    updateAdminUI();
 
     try {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
-      isFirebaseReady = true;
 
       onSnapshot(collection(db, "axes"), (snapshot) => {
         if (!snapshot.empty) {
