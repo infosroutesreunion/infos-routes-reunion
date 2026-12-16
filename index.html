@@ -157,7 +157,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-extrabold text-slate-900">Publier un signalement</h3>
-        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">×</button>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
       </div>
 
       <form id="reportForm" onsubmit="submitReport(event)" class="space-y-4">
@@ -215,7 +215,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
         <h3 id="axeModalTitle" class="text-lg font-extrabold text-slate-900">Actualiser l'axe</h3>
-        <button onclick="closeAxeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">×</button>
+        <button onclick="closeAxeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
       </div>
 
       <form onsubmit="submitAxeUpdate(event)" class="space-y-4">
@@ -248,7 +248,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-extrabold text-slate-900">Ajouter un chantier / travail</h3>
-        <button onclick="closeWorkModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">×</button>
+        <button onclick="closeWorkModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
       </div>
 
       <form id="workForm" onsubmit="submitWork(event)" class="space-y-4">
@@ -398,7 +398,7 @@
 
     function escapeHtml(str) {
       if (!str) return '';
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&', '<':'<', '>':'>', '"':'"', "'":''' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
     }
 
     function getVotedMap() {
@@ -439,7 +439,7 @@
             </div>
             ${isAdmin ? `
               <div class="mt-3 pt-2 border-t border-slate-100 flex justify-end">
-                <span class="text-[11px] font-bold text-amber-600">Modifier (Admin) →</span>
+                <span class="text-[11px] font-bold text-amber-600">Modifier (Admin) &rarr;</span>
               </div>
             ` : ''}
           </div>
@@ -494,11 +494,11 @@
               </button>
 
               ${isAdmin ? `
-                <button onclick="window.adminResolveReport('\${rep.id}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
+                <button onclick="window.adminResolveReport('${rep.id}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
                   🗑️ Terminé (Admin)
                 </button>
               ` : `
-                <button onclick="window.voteResolveReport('${rep.id}',${resolveVotes})" ${userVote ? 'disabled' : ''} class="${userVote === 'resolve' ? 'text-slate-700 font-bold' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-60 text-xs font-medium px-2 py-1 cursor-pointer">
+                <button onclick="window.voteResolveReport('${rep.id}', ${resolveVotes})" ${userVote ? 'disabled' : ''} class="${userVote === 'resolve' ? 'text-slate-700 font-bold' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-60 text-xs font-medium px-2 py-1 cursor-pointer">
                   ✓ Terminé ? (${resolveVotes}/${AUTO_RESOLVE_VOTES})
                 </button>
               `}
@@ -535,7 +535,7 @@
                 <h3 class="font-extrabold text-sm text-slate-900">${escapeHtml(w.axe)}</h3>
               </div>
               ${isAdmin ? `
-                <button onclick="window.deleteWork('\${w.id}')" class="text-xs font-bold text-red-600 hover:text-red-800 cursor-pointer">
+                <button onclick="window.deleteWork('${w.id}')" class="text-xs font-bold text-red-600 hover:text-red-800 cursor-pointer">
                   🗑️ Supprimer
                 </button>
               ` : ''}
@@ -553,4 +553,218 @@
     window.setReportFilter = (secteur) => {
       currentReportFilter = secteur;
       document.querySelectorAll('.report-filter-btn').forEach(btn => {
-        btn.className = btn.dataset.report
+        btn.className = btn.dataset.reportFilter === secteur
+          ? 'report-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer'
+          : 'report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer';
+      });
+      renderReports();
+    };
+
+    window.setWorkFilter = (secteur) => {
+      currentWorkFilter = secteur;
+      document.querySelectorAll('.work-filter-btn').forEach(btn => {
+        btn.className = btn.dataset.workFilter === secteur
+          ? 'work-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer'
+          : 'work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer';
+      });
+      renderWorks();
+    };
+
+    window.openReportModal = () => {
+      if (!isAdmin) {
+        const lastPost = Number(localStorage.getItem('irr_last_post_ts') || 0);
+        const elapsedSec = Math.floor((Date.now() - lastPost) / 1000);
+        if (elapsedSec < SPAM_COOLDOWN_SEC) {
+          const remaining = SPAM_COOLDOWN_SEC - elapsedSec;
+          alert(`Protection anti-spam : merci de patienter encore ${remaining} seconde(s) avant de publier un nouveau signalement.`);
+          return;
+        }
+      }
+      document.getElementById('reportModal').classList.remove('hidden');
+    };
+    window.closeReportModal = () => document.getElementById('reportModal').classList.add('hidden');
+
+    window.openAxeModal = (id) => {
+      if (!isAdmin) return;
+      const axe = allAxes.find(a => a.id === id);
+      if (!axe) return;
+      document.getElementById('axeIdInput').value = axe.id;
+      document.getElementById('axeModalTitle').textContent = axe.nom;
+      document.getElementById('axeStatutInput').value = axe.statut;
+      document.getElementById('axeDetailInput').value = axe.detail;
+      document.getElementById('axeModal').classList.remove('hidden');
+    };
+    window.closeAxeModal = () => document.getElementById('axeModal').classList.add('hidden');
+
+    window.openWorkModal = () => {
+      if (!isAdmin) return;
+      document.getElementById('workModal').classList.remove('hidden');
+    };
+    window.closeWorkModal = () => document.getElementById('workModal').classList.add('hidden');
+
+    window.submitReport = async (e) => {
+      e.preventDefault();
+
+      const selectedType = document.getElementById('repType').value;
+      if (!ALLOWED_REPORT_TYPES.includes(selectedType)) {
+        alert("Ce type de signalement n'est pas autorisé sur l'application.");
+        return;
+      }
+
+      if (!isAdmin) {
+        const lastPost = Number(localStorage.getItem('irr_last_post_ts') || 0);
+        const elapsedSec = Math.floor((Date.now() - lastPost) / 1000);
+        if (elapsedSec < SPAM_COOLDOWN_SEC) {
+          alert(`Protection anti-spam : patientez encore ${SPAM_COOLDOWN_SEC - elapsedSec} seconde(s).`);
+          return;
+        }
+      }
+
+      const btn = document.getElementById('submitReportBtn');
+      btn.disabled = true;
+      btn.textContent = 'Publication...';
+
+      const newReport = {
+        type: selectedType,
+        secteur: document.getElementById('repSecteur').value,
+        axe: document.getElementById('repAxe').value.trim(),
+        description: document.getElementById('repDesc').value.trim(),
+        auteur: document.getElementById('repAuteur').value.trim() || (isAdmin ? 'Admin 974' : 'Automobiliste 974'),
+        confirmations: 1,
+        resolveVotes: 0,
+        createdAt: serverTimestamp()
+      };
+
+      try {
+        await addDoc(collection(db, "signalements"), newReport);
+        if (!isAdmin) {
+          localStorage.setItem('irr_last_post_ts', String(Date.now()));
+        }
+        document.getElementById('reportForm').reset();
+        window.closeReportModal();
+      } catch (err) {
+        alert("Erreur lors de l'envoi : " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publier en direct';
+      }
+    };
+
+    window.submitWork = async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+
+      const btn = document.getElementById('submitWorkBtn');
+      btn.disabled = true;
+      btn.textContent = 'Enregistrement...';
+
+      const newWork = {
+        secteur: document.getElementById('workSecteur').value,
+        axe: document.getElementById('workAxe').value.trim(),
+        periode: document.getElementById('workPeriode').value.trim(),
+        description: document.getElementById('workDesc').value.trim(),
+        createdAt: serverTimestamp()
+      };
+
+      try {
+        await addDoc(collection(db, "travaux"), newWork);
+        document.getElementById('workForm').reset();
+        window.closeWorkModal();
+      } catch (err) {
+        alert("Erreur lors de l'ajout du chantier : " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publier le chantier';
+      }
+    };
+
+    window.deleteWork = async (id) => {
+      if (!isAdmin) return;
+      if (!confirm('Supprimer ce chantier de la liste ?')) return;
+      await deleteDoc(doc(db, "travaux", id));
+    };
+
+    window.confirmReport = async (id, currentCount) => {
+      const votedMap = getVotedMap();
+      if (votedMap[id]) return;
+      setVoted(id, 'confirm');
+      await updateDoc(doc(db, "signalements", id), { confirmations: currentCount + 1 });
+    };
+
+    window.voteResolveReport = async (id, currentResolveVotes) => {
+      const votedMap = getVotedMap();
+      if (votedMap[id]) return;
+      setVoted(id, 'resolve');
+      const nextVotes = currentResolveVotes + 1;
+      if (nextVotes >= AUTO_RESOLVE_VOTES) {
+        await deleteDoc(doc(db, "signalements", id));
+      } else {
+        await updateDoc(doc(db, "signalements", id), { resolveVotes: nextVotes });
+      }
+    };
+
+    window.adminResolveReport = async (id) => {
+      if (!isAdmin) return;
+      if (!confirm('Marquer cet événement comme terminé et le retirer immédiatement ?')) return;
+      await deleteDoc(doc(db, "signalements", id));
+    };
+
+    window.submitAxeUpdate = async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const id = document.getElementById('axeIdInput').value;
+      const statut = document.getElementById('axeStatutInput').value;
+      const detail = document.getElementById('axeDetailInput').value.trim();
+
+      const axe = allAxes.find(a => a.id === id);
+      await setDoc(doc(db, "axes", id), {
+        nom: axe ? axe.nom : id,
+        statut,
+        detail,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      window.closeAxeModal();
+    };
+
+    updateAdminUI();
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+
+      onSnapshot(collection(db, "axes"), (snapshot) => {
+        if (!snapshot.empty) {
+          const dbMap = {};
+          snapshot.forEach(d => { dbMap[d.id] = { id: d.id, ...d.data() }; });
+          allAxes = DEFAULT_AXES.map(def => dbMap[def.id] ? { ...def, ...dbMap[def.id] } : def);
+          renderAxes();
+        }
+      }, (err) => {
+        document.getElementById('configWarningText').textContent = "Erreur Firestore : " + err.message;
+        document.getElementById('configWarning').classList.remove('hidden');
+      });
+
+      const qReports = query(collection(db, "signalements"), orderBy("createdAt", "desc"), limit(40));
+      onSnapshot(qReports, (snapshot) => {
+        allReports = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderReports();
+      }, (err) => {
+        document.getElementById('configWarningText').textContent = "Erreur Firestore : " + err.message;
+        document.getElementById('configWarning').classList.remove('hidden');
+      });
+
+      const qWorks = query(collection(db, "travaux"), orderBy("createdAt", "desc"), limit(20));
+      onSnapshot(qWorks, (snapshot) => {
+        allWorks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderWorks();
+      }, (err) => {
+        document.getElementById('configWarningText').textContent = "Erreur Firestore : " + err.message;
+        document.getElementById('configWarning').classList.remove('hidden');
+      });
+    } catch (err) {
+      document.getElementById('configWarningText').textContent = "Erreur d'initialisation : " + err.message;
+      document.getElementById('configWarning').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
