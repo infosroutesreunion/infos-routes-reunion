@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infos Routes Réunion (974) - Trafic en Temps Réel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .pulse-dot {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+
+  <!-- En-tête -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-500 text-slate-950 font-black text-lg px-2.5 py-1 rounded-lg tracking-tight">974</div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight flex items-center gap-2">
+            Infos Routes Réunion
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+              DIRECT
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Info trafic communautaire en temps réel à La Réunion</p>
+        </div>
+      </div>
+
+      <button onclick="openReportModal()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
+        <span>+ Signaler</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bandeau Vigilance & Urgences -->
+  <div class="bg-amber-50 border-b border-amber-200">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-950">
+      <div class="flex items-center gap-2 font-medium">
+        <span>⚠️</span>
+        <span>Prudence en cas de fortes pluies : ne franchissez jamais un radier submergé.</span>
+      </div>
+      <div class="flex items-center gap-3 font-semibold text-amber-900">
+        <a href="tel:0262972727" class="underline hover:text-amber-700">CRGT : 0262 97 27 27</a>
+        <span>•</span>
+        <span>Secours : 15 / 17 / 18 / 112</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-8">
+
+    <!-- Alerte configuration manquante (disparaît dès que les clés Firebase sont collées) -->
+    <div id="configWarning" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-r-xl shadow-sm">
+      <p class="font-bold text-red-900 text-sm">Connexion Firebase en attente</p>
+      <p class="text-xs text-red-800 mt-1">L'interface est bien en ligne ! Remplacez simplement le bloc <code>firebaseConfig</code> dans le code source pour activer la publication en direct.</p>
+    </div>
+
+    <!-- Section 1 : État des 8 grands axes -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          🛣️ État des grands axes
+        </h2>
+        <span class="text-xs text-slate-500">Cliquez sur un axe pour actualiser son état</span>
+      </div>
+
+      <div id="axesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Généré dynamiquement -->
+      </div>
+    </section>
+
+    <!-- Section 2 : Fil des signalements en direct -->
+    <section>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          🚨 Signalements en direct
+          <span id="reportCount" class="bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+        </h2>
+
+        <!-- Filtres par secteur -->
+        <div class="flex flex-wrap gap-1.5" id="sectorFilters">
+          <button onclick="setFilter('Tous')" data-filter="Tous" class="filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Tous</button>
+          <button onclick="setFilter('Nord')" data-filter="Nord" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Nord</button>
+          <button onclick="setFilter('Ouest')" data-filter="Ouest" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Ouest</button>
+          <button onclick="setFilter('Sud')" data-filter="Sud" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Sud</button>
+          <button onclick="setFilter('Est')" data-filter="Est" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Est</button>
+          <button onclick="setFilter('Cirques & Plaines')" data-filter="Cirques & Plaines" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Cirques & Plaines</button>
+        </div>
+      </div>
+
+      <div id="reportsList" class="space-y-3">
+        <div class="bg-white rounded-2xl p-8 text-center text-slate-500 text-sm border border-slate-200">
+          Chargement des signalements en direct...
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="max-w-5xl mx-auto px-4 pt-10 pb-6 text-center text-xs text-slate-400">
+    <p>Infos Routes Réunion (974) • Service communautaire gratuit d'information routière</p>
+  </footer>
+
+  <!-- Bouton flottant mobile -->
+  <button onclick="openReportModal()" class="sm:hidden fixed bottom-5 right-5 z-40 bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-2 border-2 border-slate-900">
+    <span class="text-lg">+</span> Signaler un incident
+  </button>
+
+  <!-- Modale : Nouveau Signalement -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Publier un signalement</h3>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">×</button>
+      </div>
+
+      <form id="reportForm" onsubmit="submitReport(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Type d'événement</label>
+          <select id="repType" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="Bouchon / Ralentissement">🚗 Bouchon / Ralentissement</option>
+            <option value="Accident">💥 Accident</option>
+            <option value="Travaux / Route barrée">🚧 Travaux / Route barrée</option>
+            <option value="Éboulis / Chaussée dégradée">🪨 Éboulis / Chute de pierres</option>
+            <option value="Radier submergé / Inondation">🌊 Radier submergé / Inondation</option>
+            <option value="Véhicule en panne / Obstacle">⚠️ Véhicule en panne / Obstacle</option>
+            <option value="Contrôle routier">🚓 Contrôle routier</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Secteur</label>
+            <select id="repSecteur" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-50
