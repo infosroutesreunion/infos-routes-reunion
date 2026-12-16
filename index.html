@@ -60,10 +60,10 @@
 
   <main class="max-w-5xl mx-auto px-4 pt-6 space-y-8">
 
-    <!-- Alerte configuration manquante (disparaît dès que les clés Firebase sont collées) -->
+    <!-- Alerte erreur connexion Firebase éventuelle -->
     <div id="configWarning" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-r-xl shadow-sm">
-      <p class="font-bold text-red-900 text-sm">Connexion Firebase en attente</p>
-      <p class="text-xs text-red-800 mt-1">L'interface est bien en ligne ! Remplacez simplement le bloc <code>firebaseConfig</code> dans le code source pour activer la publication en direct.</p>
+      <p class="font-bold text-red-900 text-sm">Problème de connexion Firestore</p>
+      <p id="configWarningText" class="text-xs text-red-800 mt-1">Vérifiez que Firestore Database est bien activé et que les règles sont publiées dans votre console Firebase.</p>
     </div>
 
     <!-- Section 1 : État des 8 grands axes -->
@@ -132,15 +132,4 @@
           <select id="repType" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="Bouchon / Ralentissement">🚗 Bouchon / Ralentissement</option>
             <option value="Accident">💥 Accident</option>
-            <option value="Travaux / Route barrée">🚧 Travaux / Route barrée</option>
-            <option value="Éboulis / Chaussée dégradée">🪨 Éboulis / Chute de pierres</option>
-            <option value="Radier submergé / Inondation">🌊 Radier submergé / Inondation</option>
-            <option value="Véhicule en panne / Obstacle">⚠️ Véhicule en panne / Obstacle</option>
-            <option value="Contrôle routier">🚓 Contrôle routier</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Secteur</label>
-            <select id="repSecteur" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-50
+            <option value="Travaux / Route barrée">🚧 Trav
