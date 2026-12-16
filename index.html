@@ -69,7 +69,7 @@
       <p id="configWarningText" class="text-xs text-red-800 mt-1">Vérifiez que Firestore Database est bien activé et que les règles sont publiées dans votre console Firebase.</p>
     </div>
 
-    <!-- Section 1 : État des 8 grands axes -->
+    <!-- Section 1 (Haut) : État des 8 grands axes -->
     <section>
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
@@ -83,7 +83,7 @@
       </div>
     </section>
 
-    <!-- Section 2 : Fil des signalements en direct -->
+    <!-- Section 2 (Milieu) : Fil des signalements en direct -->
     <section>
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
@@ -92,13 +92,13 @@
         </h2>
 
         <!-- Filtres par secteur -->
-        <div class="flex flex-wrap gap-1.5" id="sectorFilters">
-          <button onclick="setFilter('Tous')" data-filter="Tous" class="filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Tous</button>
-          <button onclick="setFilter('Nord')" data-filter="Nord" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Nord</button>
-          <button onclick="setFilter('Ouest')" data-filter="Ouest" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Ouest</button>
-          <button onclick="setFilter('Sud')" data-filter="Sud" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Sud</button>
-          <button onclick="setFilter('Est')" data-filter="Est" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Est</button>
-          <button onclick="setFilter('Cirques & Plaines')" data-filter="Cirques & Plaines" class="filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Cirques & Plaines</button>
+        <div class="flex flex-wrap gap-1.5" id="reportSectorFilters">
+          <button onclick="setReportFilter('Tous')" data-report-filter="Tous" class="report-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Tous</button>
+          <button onclick="setReportFilter('Nord')" data-report-filter="Nord" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Nord</button>
+          <button onclick="setReportFilter('Ouest')" data-report-filter="Ouest" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Ouest</button>
+          <button onclick="setReportFilter('Sud')" data-report-filter="Sud" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Sud</button>
+          <button onclick="setReportFilter('Est')" data-report-filter="Est" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Est</button>
+          <button onclick="setReportFilter('Cirques & Plaines')" data-report-filter="Cirques & Plaines" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Cirques & Plaines</button>
         </div>
       </div>
 
@@ -109,472 +109,32 @@
       </div>
     </section>
 
-  </main>
+    <!-- Section 3 (Bas) : Travaux en cours classés par secteur (Gérés en Mode Admin) -->
+    <section class="pt-2">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+            🚧 Travaux en cours
+            <span id="worksCount" class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+          </h2>
+          <button id="addWorkBtn" onclick="openWorkModal()" class="hidden bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow cursor-pointer">
+            + Ajouter un travail
+          </button>
+        </div>
 
-  <!-- Pied de page avec accès Admin discret -->
-  <footer class="max-w-5xl mx-auto px-4 pt-10 pb-6 text-center text-xs text-slate-400 space-y-2">
-    <p>Infos Routes Réunion (974) • Service communautaire gratuit d'information routière</p>
-    <div>
-      <button id="adminToggleBtn" onclick="toggleAdmin()" class="inline-flex items-center gap-1.5 text-slate-400 hover:text-slate-700 underline cursor-pointer">
-        🔒 Accès Admin
-      </button>
-    </div>
-  </footer>
-
-  <!-- Bouton flottant mobile -->
-  <button onclick="openReportModal()" class="sm:hidden fixed bottom-5 right-5 z-40 bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-2 border-2 border-slate-900">
-    <span class="text-lg">+</span> Signaler un incident
-  </button>
-
-  <!-- Modale : Nouveau Signalement -->
-  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-extrabold text-slate-900">Publier un signalement</h3>
-        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
+        <!-- Filtres travaux par secteur -->
+        <div class="flex flex-wrap gap-1.5" id="workSectorFilters">
+          <button onclick="setWorkFilter('Tous')" data-work-filter="Tous" class="work-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Tous</button>
+          <button onclick="setWorkFilter('Nord')" data-work-filter="Nord" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Nord</button>
+          <button onclick="setWorkFilter('Ouest')" data-work-filter="Ouest" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Ouest</button>
+          <button onclick="setWorkFilter('Sud')" data-work-filter="Sud" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Sud</button>
+          <button onclick="setWorkFilter('Est')" data-work-filter="Est" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Est</button>
+          <button onclick="setWorkFilter('Cirques & Plaines')" data-work-filter="Cirques & Plaines" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Cirques & Plaines</button>
+        </div>
       </div>
 
-      <form id="reportForm" onsubmit="submitReport(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Type d'événement</label>
-          <select id="repType" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <option value="Bouchon / Ralentissement">🚗 Bouchon / Ralentissement</option>
-            <option value="Accident">💥 Accident</option>
-            <option value="Travaux / Route barrée">🚧 Travaux / Route barrée</option>
-            <option value="Éboulis / Chaussée dégradée">🪨 Éboulis / Chute de pierres</option>
-            <option value="Radier submergé / Inondation">🌊 Radier submergé / Inondation</option>
-            <option value="Véhicule en panne / Obstacle">⚠️ Véhicule en panne / Obstacle</option>
-            <option value="Contrôle routier">🚓 Contrôle routier</option>
-          </select>
+      <div id="worksList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-white rounded-2xl p-6 text-center text-slate-500 text-sm border border-slate-200 md:col-span-2">
+          Chargement des travaux par secteur...
         </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Secteur</label>
-            <select id="repSecteur" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <option value="Nord">Nord</option>
-              <option value="Ouest">Ouest</option>
-              <option value="Sud">Sud</option>
-              <option value="Est">Est</option>
-              <option value="Cirques & Plaines">Cirques & Plaines</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Route / Commune</label>
-            <input id="repAxe" type="text" required maxlength="60" placeholder="Ex: RN1 La Possession" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Précisions (sens, voie bloquée...)</label>
-          <textarea id="repDesc" rows="3" required maxlength="280" placeholder="Ex: Voie de droite neutralisée juste avant la sortie Grande Chaloupe sens Nord -> Ouest." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Votre pseudo (optionnel)</label>
-          <input id="repAuteur" type="text" maxlength="30" placeholder="Ex: Fred 974" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeReportModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
-          <button type="submit" id="submitReportBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Publier en direct</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modale : Mettre à jour un grand axe (Admin uniquement) -->
-  <div id="axeModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="axeModalTitle" class="text-lg font-extrabold text-slate-900">Actualiser l'axe</h3>
-        <button onclick="closeAxeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
       </div>
-
-      <form onsubmit="submitAxeUpdate(event)" class="space-y-4">
-        <input type="hidden" id="axeIdInput" />
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">État actuel de la circulation</label>
-          <select id="axeStatutInput" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <option value="fluide">🟢 Fluide / Normal</option>
-            <option value="ralenti">🟠 Ralentissements / Bouchons</option>
-            <option value="bascule">🔵 Basculé (ex: Route du Littoral)</option>
-            <option value="ferme">🔴 Fermé / Route coupée</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Détail affiché sur la carte</label>
-          <input id="axeDetailInput" type="text" required maxlength="140" placeholder="Ex: Basculement 2+1 voies en cours" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeAxeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
-          <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Enregistrer</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Firebase SDK & Logique de l'application -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, query, orderBy, limit, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // =========================================================================
-    // PARAMÈTRES ADMIN & ANTI-SPAM (MODIFIABLES À VOLONTÉ)
-    // =========================================================================
-    const ADMIN_CODE = "191243";            // Votre code secret pour activer le mode Admin
-    const SPAM_COOLDOWN_SEC = 120;        // Délai minimum entre 2 publications (120s = 2 min)
-    const AUTO_RESOLVE_VOTES = 3;         // Nombre de votes "Terminé" pour masquer un signalement
-    // =========================================================================
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyANfw_vN1dtzUlMcU4pbDxY3XE2R0Aiw00",
-      authDomain: "infos-routes-reunion.firebaseapp.com",
-      projectId: "infos-routes-reunion",
-      storageBucket: "infos-routes-reunion.firebasestorage.app",
-      messagingSenderId: "323157121074",
-      appId: "1:323157121074:web:87f916d2b93d68b79b442b"
-    };
-
-    const DEFAULT_AXES = [
-      { id: 'littoral', nom: 'RN1 - Route du Littoral', statut: 'fluide', detail: 'Circulation normale sur les 4 voies (NRL & Littoral)', updatedAt: Date.now() },
-      { id: 'tamarins', nom: 'RN1 - Route des Tamarins', statut: 'fluide', detail: 'Trafic fluide entre Saint-Paul et L\'Étang-Salé', updatedAt: Date.now() },
-      { id: 'cilaos', nom: 'RN5 - Route de Cilaos', statut: 'fluide', detail: 'Circulation ouverte - prudence dans les virages', updatedAt: Date.now() },
-      { id: 'salazie', nom: 'RD48 - Route de Salazie', statut: 'fluide', detail: 'Accès normal au cirque de Salazie', updatedAt: Date.now() },
-      { id: 'plaines', nom: 'RN3 - Route des Plaines', statut: 'fluide', detail: 'Trafic normal via La Plaine des Palmistes', updatedAt: Date.now() },
-      { id: 'sud_nord', nom: 'RN1 / RN2 - Bld Sud & Lancastel', statut: 'ralenti', detail: 'Ralentissements habituels aux heures de pointe', updatedAt: Date.now() },
-      { id: 'est', nom: 'RN2 - Axe Est (Ste-Marie / St-Benoît)', statut: 'fluide', detail: 'Circulation fluide dans les deux sens', updatedAt: Date.now() },
-      { id: 'riviere_se', nom: 'RN1 - Pont Rivière St-Étienne', statut: 'fluide', detail: 'Circulation normale entre St-Louis et St-Pierre', updatedAt: Date.now() }
-    ];
-
-    const STATUS_STYLES = {
-      fluide:  { badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500', label: 'Fluide' },
-      ralenti: { badge: 'bg-amber-100 text-amber-800 border-amber-200',       dot: 'bg-amber-500',   label: 'Ralenti' },
-      bascule: { badge: 'bg-blue-100 text-blue-800 border-blue-200',          dot: 'bg-blue-500',    label: 'Basculé' },
-      ferme:   { badge: 'bg-red-100 text-red-800 border-red-200',             dot: 'bg-red-600',     label: 'Fermé' }
-    };
-
-    let db = null;
-    let isAdmin = localStorage.getItem('irr_admin_mode') === 'true';
-    let currentFilter = 'Tous';
-    let allAxes = [...DEFAULT_AXES];
-    let allReports = [];
-
-    function updateAdminUI() {
-      const badge = document.getElementById('adminBadge');
-      const btn = document.getElementById('adminToggleBtn');
-      const helper = document.getElementById('axesHelperText');
-
-      if (isAdmin) {
-        badge.classList.remove('hidden');
-        btn.innerHTML = '🔓 Quitter le mode Admin';
-        btn.className = 'inline-flex items-center gap-1.5 text-red-600 font-bold hover:text-red-800 underline cursor-pointer';
-        helper.textContent = 'Mode Admin : cliquez sur un axe pour le modifier';
-      } else {
-        badge.classList.add('hidden');
-        btn.innerHTML = '🔒 Accès Admin';
-        btn.className = 'inline-flex items-center gap-1.5 text-slate-400 hover:text-slate-700 underline cursor-pointer';
-        helper.textContent = 'Point situation sur les axes principaux';
-      }
-      renderAxes();
-      renderReports();
-    }
-
-    window.toggleAdmin = () => {
-      if (isAdmin) {
-        isAdmin = false;
-        localStorage.removeItem('irr_admin_mode');
-        updateAdminUI();
-        return;
-      }
-      const code = prompt('Entrez le code secret Admin :');
-      if (code === null) return;
-      if (code.trim() === ADMIN_CODE) {
-        isAdmin = true;
-        localStorage.setItem('irr_admin_mode', 'true');
-        updateAdminUI();
-      } else {
-        alert('Code Admin incorrect.');
-      }
-    };
-
-    function timeAgo(timestamp) {
-      if (!timestamp) return "À l'instant";
-      const ms = typeof timestamp === 'number' ? timestamp : (timestamp.toMillis ? timestamp.toMillis() : Date.now());
-      const diff = Math.floor((Date.now() - ms) / 60000);
-      if (diff < 1) return "À l'instant";
-      if (diff < 60) return `Il y a ${diff} min`;
-      const hours = Math.floor(diff / 60);
-      if (hours < 24) return `Il y a ${hours} h`;
-      return `Il y a ${Math.floor(hours / 24)} j`;
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
-    }
-
-    function getVotedMap() {
-      try {
-        return JSON.parse(localStorage.getItem('irr_voted_reports') || '{}');
-      } catch {
-        return {};
-      }
-    }
-
-    function setVoted(reportId, type) {
-      const map = getVotedMap();
-      map[reportId] = type;
-      localStorage.setItem('irr_voted_reports', JSON.stringify(map));
-    }
-
-    function renderAxes() {
-      const grid = document.getElementById('axesGrid');
-      grid.innerHTML = allAxes.map(axe => {
-        const st = STATUS_STYLES[axe.statut] || STATUS_STYLES.fluide;
-        const clickAttr = isAdmin ? `onclick="window.openAxeModal('${axe.id}')"` : '';
-        const cardStyle = isAdmin
-          ? 'bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between'
-          : 'bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between';
-
-        return `
-          <div ${clickAttr} class="${cardStyle}">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">
-                  <span class="w-2 h-2 rounded-full ${st.dot}"></span>
-                  ${st.label}
-                </span>
-                <span class="text-[11px] text-slate-400">${timeAgo(axe.updatedAt)}</span>
-              </div>
-              <h3 class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(axe.nom)}</h3>
-              <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(axe.detail)}</p>
-            </div>
-            ${isAdmin ? `
-              <div class="mt-3 pt-2 border-t border-slate-100 flex justify-end">
-                <span class="text-[11px] font-bold text-amber-600">Modifier (Admin) &rarr;</span>
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderReports() {
-      const list = document.getElementById('reportsList');
-      const votedMap = getVotedMap();
-      const filtered = currentFilter === 'Tous'
-        ? allReports
-        : allReports.filter(r => r.secteur === currentFilter);
-
-      document.getElementById('reportCount').textContent = filtered.length;
-
-      if (!filtered.length) {
-        list.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
-            <p class="text-slate-600 font-semibold text-sm">Aucun signalement actif dans ce secteur.</p>
-            <p class="text-slate-400 text-xs mt-1">La route semble dégagée ! Cliquez sur "+ Signaler" si vous constatez un incident.</p>
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = filtered.map(rep => {
-        const userVote = votedMap[rep.id];
-        const resolveVotes = rep.resolveVotes || 0;
-
-        return `
-          <article class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="bg-slate-900 text-white text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(rep.type)}</span>
-                <span class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(rep.secteur)}</span>
-                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(rep.axe)}</span>
-              </div>
-              <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p>
-              <div class="text-xs text-slate-400 flex items-center gap-2 pt-0.5">
-                <span>Par <strong class="text-slate-600">${escapeHtml(rep.auteur || 'Automobiliste 974')}</strong></span>
-                <span>•</span>
-                <span>${timeAgo(rep.createdAt)}</span>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
-              <button onclick="window.confirmReport('${rep.id}', ${rep.confirmations || 1})" ${userVote ? 'disabled' : ''} class="${userVote === 'confirm' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'} disabled:opacity-75 border text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
-                <span>👍 Toujours en cours</span>
-                <span class="${userVote === 'confirm' ? 'bg-white text-emerald-700' : 'bg-emerald-600 text-white'} px-1.5 py-0.5 rounded-md text-[11px]">${rep.confirmations || 1}</span>
-              </button>
-
-              ${isAdmin ? `
-                <button onclick="window.adminResolveReport('${rep.id}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
-                  🗑️ Terminé (Admin)
-                </button>
-              ` : `
-                <button onclick="window.voteResolveReport('${rep.id}', ${resolveVotes})" ${userVote ? 'disabled' : ''} class="${userVote === 'resolve' ? 'text-slate-700 font-bold' : 'text-slate-500 hover:text-slate-800'} disabled:opacity-60 text-xs font-medium px-2 py-1 cursor-pointer">
-                  ✓ Terminé ? (${resolveVotes}/${AUTO_RESOLVE_VOTES})
-                </button>
-              `}
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    window.setFilter = (secteur) => {
-      currentFilter = secteur;
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.className = btn.dataset.filter === secteur
-          ? 'filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer'
-          : 'filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer';
-      });
-      renderReports();
-    };
-
-    window.openReportModal = () => {
-      if (!isAdmin) {
-        const lastPost = Number(localStorage.getItem('irr_last_post_ts') || 0);
-        const elapsedSec = Math.floor((Date.now() - lastPost) / 1000);
-        if (elapsedSec < SPAM_COOLDOWN_SEC) {
-          const remaining = SPAM_COOLDOWN_SEC - elapsedSec;
-          alert(`Protection anti-spam : merci de patienter encore ${remaining} seconde(s) avant de publier un nouveau signalement.`);
-          return;
-        }
-      }
-      document.getElementById('reportModal').classList.remove('hidden');
-    };
-    window.closeReportModal = () => document.getElementById('reportModal').classList.add('hidden');
-
-    window.openAxeModal = (id) => {
-      if (!isAdmin) return;
-      const axe = allAxes.find(a => a.id === id);
-      if (!axe) return;
-      document.getElementById('axeIdInput').value = axe.id;
-      document.getElementById('axeModalTitle').textContent = axe.nom;
-      document.getElementById('axeStatutInput').value = axe.statut;
-      document.getElementById('axeDetailInput').value = axe.detail;
-      document.getElementById('axeModal').classList.remove('hidden');
-    };
-    window.closeAxeModal = () => document.getElementById('axeModal').classList.add('hidden');
-
-    window.submitReport = async (e) => {
-      e.preventDefault();
-
-      if (!isAdmin) {
-        const lastPost = Number(localStorage.getItem('irr_last_post_ts') || 0);
-        const elapsedSec = Math.floor((Date.now() - lastPost) / 1000);
-        if (elapsedSec < SPAM_COOLDOWN_SEC) {
-          alert(`Protection anti-spam : patientez encore ${SPAM_COOLDOWN_SEC - elapsedSec} seconde(s).`);
-          return;
-        }
-      }
-
-      const btn = document.getElementById('submitReportBtn');
-      btn.disabled = true;
-      btn.textContent = 'Publication...';
-
-      const newReport = {
-        type: document.getElementById('repType').value,
-        secteur: document.getElementById('repSecteur').value,
-        axe: document.getElementById('repAxe').value.trim(),
-        description: document.getElementById('repDesc').value.trim(),
-        auteur: document.getElementById('repAuteur').value.trim() || (isAdmin ? 'Admin 974' : 'Automobiliste 974'),
-        confirmations: 1,
-        resolveVotes: 0,
-        createdAt: serverTimestamp()
-      };
-
-      try {
-        await addDoc(collection(db, "signalements"), newReport);
-        if (!isAdmin) {
-          localStorage.setItem('irr_last_post_ts', String(Date.now()));
-        }
-        document.getElementById('reportForm').reset();
-        window.closeReportModal();
-      } catch (err) {
-        alert("Erreur lors de l'envoi : " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Publier en direct';
-      }
-    };
-
-    window.confirmReport = async (id, currentCount) => {
-      const votedMap = getVotedMap();
-      if (votedMap[id]) return;
-      setVoted(id, 'confirm');
-      await updateDoc(doc(db, "signalements", id), { confirmations: currentCount + 1 });
-    };
-
-    window.voteResolveReport = async (id, currentResolveVotes) => {
-      const votedMap = getVotedMap();
-      if (votedMap[id]) return;
-      setVoted(id, 'resolve');
-      const nextVotes = currentResolveVotes + 1;
-      if (nextVotes >= AUTO_RESOLVE_VOTES) {
-        await deleteDoc(doc(db, "signalements", id));
-      } else {
-        await updateDoc(doc(db, "signalements", id), { resolveVotes: nextVotes });
-      }
-    };
-
-    window.adminResolveReport = async (id) => {
-      if (!isAdmin) return;
-      if (!confirm('Marquer cet événement comme terminé et le retirer immédiatement ?')) return;
-      await deleteDoc(doc(db, "signalements", id));
-    };
-
-    window.submitAxeUpdate = async (e) => {
-      e.preventDefault();
-      if (!isAdmin) return;
-      const id = document.getElementById('axeIdInput').value;
-      const statut = document.getElementById('axeStatutInput').value;
-      const detail = document.getElementById('axeDetailInput').value.trim();
-
-      const axe = allAxes.find(a => a.id === id);
-      await setDoc(doc(db, "axes", id), {
-        nom: axe ? axe.nom : id,
-        statut,
-        detail,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-      window.closeAxeModal();
-    };
-
-    updateAdminUI();
-
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-
-      onSnapshot(collection(db, "axes"), (snapshot) => {
-        if (!snapshot.empty) {
-          const dbMap = {};
-          snapshot.forEach(d => { dbMap[d.id] = { id: d.id, ...d.data() }; });
-          allAxes = DEFAULT_AXES.map(def => dbMap[def.id] ? { ...def, ...dbMap[def.id] } : def);
-          renderAxes();
-        }
-      }, (err) => {
-        document.getElementById('configWarningText').textContent = "Erreur Firestore : " + err.message;
-        document.getElementById('configWarning').classList.remove('hidden');
-      });
-
-      const q = query(collection(db, "signalements"), orderBy("createdAt", "desc"), limit(40));
-      onSnapshot(q, (snapshot) => {
-        allReports = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderReports();
-      }, (err) => {
-        document.getElementById('configWarningText').textContent = "Erreur Firestore : " + err.message;
-        document.getElementById('configWarning').classList.remove('hidden');
-      });
-    } catch (err) {
-      document.getElementById('configWarningText').textContent = "Erreur d'initialisation : " + err.message;
-      document.getElementById('configWarning').classList.remove('hidden');
-    }
-  </script>
-</body>
-</html>
