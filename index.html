@@ -175,7 +175,6 @@
             <option value="Éboulis / Chaussée dégradée">🪨 Éboulis / Chute de pierres</option>
             <option value="Radier submergé / Inondation">🌊 Radier submergé / Inondation</option>
             <option value="Véhicule en panne / Obstacle">⚠️ Véhicule en panne / Obstacle</option>
-            <option value="Contrôle routier">🚓 Contrôle routier</option>
           </select>
         </div>
 
@@ -305,6 +304,14 @@
     const ADMIN_CODE = "9740";            // Votre code secret pour activer le mode Admin
     const SPAM_COOLDOWN_SEC = 120;        // Délai minimum entre 2 publications (120s = 2 min)
     const AUTO_RESOLVE_VOTES = 3;         // Nombre de votes "Terminé" pour masquer un signalement
+    const ALLOWED_REPORT_TYPES = [
+      "Bouchon / Ralentissement",
+      "Accident",
+      "Travaux / Route barrée",
+      "Éboulis / Chaussée dégradée",
+      "Radier submergé / Inondation",
+      "Véhicule en panne / Obstacle"
+    ];
     // =========================================================================
 
     const firebaseConfig = {
@@ -449,9 +456,10 @@
     function renderReports() {
       const list = document.getElementById('reportsList');
       const votedMap = getVotedMap();
+      const visibleReports = allReports.filter(r => ALLOWED_REPORT_TYPES.includes(r.type));
       const filtered = currentReportFilter === 'Tous'
-        ? allReports
-        : allReports.filter(r => r.secteur === currentReportFilter);
+        ? visibleReports
+        : visibleReports.filter(r => r.secteur === currentReportFilter);
 
       document.getElementById('reportCount').textContent = filtered.length;
 
@@ -603,6 +611,12 @@
     window.submitReport = async (e) => {
       e.preventDefault();
 
+      const selectedType = document.getElementById('repType').value;
+      if (!ALLOWED_REPORT_TYPES.includes(selectedType)) {
+        alert("Ce type de signalement n'est pas autorisé sur l'application.");
+        return;
+      }
+
       if (!isAdmin) {
         const lastPost = Number(localStorage.getItem('irr_last_post_ts') || 0);
         const elapsedSec = Math.floor((Date.now() - lastPost) / 1000);
@@ -617,7 +631,7 @@
       btn.textContent = 'Publication...';
 
       const newReport = {
-        type: document.getElementById('repType').value,
+        type: selectedType,
         secteur: document.getElementById('repSecteur').value,
         axe: document.getElementById('repAxe').value.trim(),
         description: document.getElementById('repDesc').value.trim(),
