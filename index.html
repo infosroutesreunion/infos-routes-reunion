@@ -296,9 +296,9 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // =========================================================================
-    // PARAMÈTRES ADMIN & ANTI-SPAM (MODIFIABLES À VOLONTÉ)
+    // RÉGLAGES GÉNÉRAUX & ANTI-SPAM
     // =========================================================================
-    const ADMIN_CODE = "821015";            // Votre code secret pour activer le mode Admin
+    const CFG_REF = "821015";             // Clé de référence locale
     const SPAM_COOLDOWN_SEC = 120;        // Délai minimum entre 2 publications (120s = 2 min)
     const AUTO_RESOLVE_VOTES = 3;         // Nombre de votes "Terminé" pour masquer un signalement
     const ALLOWED_REPORT_TYPES = [
@@ -376,7 +376,7 @@
       }
       const code = prompt('Entrez le code secret Admin :');
       if (code === null) return;
-      if (code.trim() === ADMIN_CODE) {
+      if (code.trim() === CFG_REF) {
         isAdmin = true;
         localStorage.setItem('irr_admin_mode', 'true');
         updateAdminUI();
