@@ -310,6 +310,7 @@
     // RÉGLAGES GÉNÉRAUX, ANTI-SPAM & EXPIRATION AUTO
     // =========================================================================
     const CFG_REF = "821015";             // Clé de référence locale
+    const EXCLUDE_DEVICE_KEY = "irr_exclude_device"; // Exclusion dédiée de l'appareil
     const SPAM_COOLDOWN_SEC = 120;        // Délai minimum entre 2 publications (120s = 2 min)
     const AUTO_RESOLVE_VOTES = 3;         // Nombre de votes "Terminé" pour masquer un signalement
     const REPORT_TTL_HOURS = {            // Expiration auto uniquement sur bouchons et accidents
@@ -473,6 +474,15 @@
       return `Il y a ${Math.floor(hours / 24)} j`;
     }
 
+    function formatClockTime(timestamp) {
+      const ms = getTimestampMs(timestamp);
+      if (!ms) return '';
+      return new Date(ms).toLocaleTimeString('fr-FR', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
     function getWorkEndMs(work) {
       if (!work || !work.endAt) return null;
       if (typeof work.endAt === 'number') return work.endAt;
@@ -576,6 +586,7 @@
         const userVote = votedMap[rep.id];
         const resolveVotes = rep.resolveVotes || 0;
         const expired = isReportExpired(rep);
+        const lastConfirmedLabel = formatClockTime(rep.lastConfirmedAt);
 
         return `
           <article class="bg-white rounded-2xl p-4 sm:p-5 border ${expired ? 'border-rose-300 opacity-75' : 'border-slate-200/80'} shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -587,16 +598,17 @@
                 ${expired && isAdmin ? `<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2 py-0.5 rounded-full">Expiré (masqué aux visiteurs)</span>` : ''}
               </div>
               <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p>
-              <div class="text-xs text-slate-400 flex items-center gap-2 pt-0.5">
+              <div class="text-xs text-slate-400 flex flex-wrap items-center gap-2 pt-0.5">
                 <span>Par <strong class="text-slate-600">${escapeHtml(rep.auteur || 'Automobiliste 974')}</strong></span>
                 <span>•</span>
                 <span>${timeAgo(rep.createdAt)}</span>
+                ${lastConfirmedLabel ? `<span>•</span><span class="text-emerald-700 font-semibold">Réactualisé à ${escapeHtml(lastConfirmedLabel)}</span>` : ''}
               </div>
             </div>
 
             <div class="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
               <div class="flex items-center gap-2">
-                <button onclick="window.confirmReport('${rep.id}', ${rep.confirmations || 1})" ${userVote ? 'disabled' : ''} class="${userVote === 'confirm' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'} disabled:opacity-75 border text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
+                <button onclick="window.confirmReport('${rep.id}')" ${userVote ? 'disabled' : ''} class="${userVote === 'confirm' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'} disabled:opacity-75 border text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
                   <span>👍 Toujours en cours</span>
                   <span class="${userVote === 'confirm' ? 'bg-white text-emerald-700' : 'bg-emerald-600 text-white'} px-1.5 py-0.5 rounded-md text-[11px]">${rep.confirmations || 1}</span>
                 </button>
@@ -875,11 +887,14 @@
       await loadWorks();
     };
 
-    window.confirmReport = async (id, currentCount) => {
+    window.confirmReport = async (id) => {
       const votedMap = getVotedMap();
       if (votedMap[id]) return;
       setVoted(id, 'confirm');
-      await updateDoc(doc(db, "signalements", id), { confirmations: currentCount + 1 });
+      await updateDoc(doc(db, "signalements", id), {
+        confirmations: increment(1),
+        lastConfirmedAt: serverTimestamp()
+      });
       showToast("Confirmation enregistrée.");
     };
 
@@ -907,6 +922,7 @@
     async function trackSessionVisit(firestoreDb) {
       try {
         if (isAdmin) return;
+        if (localStorage.getItem(EXCLUDE_DEVICE_KEY) === "true") return;
         if (sessionStorage.getItem('irr_visit_counted') === '1') return;
         sessionStorage.setItem('irr_visit_counted', '1');
         await setDoc(doc(firestoreDb, "stats", "visites"), {
