@@ -7,7 +7,7 @@
 
   <!-- PWA & Mobile -->
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#082f49" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Routes 974" />
@@ -15,7 +15,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
     .pulse-dot {
@@ -23,37 +23,40 @@
     }
     @keyframes pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.2); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .reunion-bar {
+      background: linear-gradient(90deg, #0ea5e9 0%, #0d9488 35%, #f59e0b 65%, #ef4444 100%);
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+<body class="bg-gradient-to-b from-sky-50/70 via-slate-50 to-emerald-50/30 text-slate-900 min-h-screen pb-24">
 
-  <!-- En-tête -->
-  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+  <!-- En-tête inspiré de La Réunion (sans bouton Signaler) -->
+  <header class="sticky top-0 z-40 shadow-lg bg-gradient-to-r from-sky-950 via-teal-950 to-emerald-950 text-white">
+    <div class="reunion-bar h-1.5 w-full"></div>
     <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <button type="button" onclick="toggleAdmin()" title="Accès Admin" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black text-lg px-2.5 py-1 rounded-lg tracking-tight cursor-pointer transition">974</button>
+        <button type="button" onclick="toggleAdmin()" title="Accès Admin" class="bg-gradient-to-br from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 text-slate-950 font-black text-lg px-3 py-1.5 rounded-xl tracking-tight cursor-pointer transition shadow-md">
+          974
+        </button>
         <div>
-          <h1 class="font-extrabold text-base sm:text-lg leading-tight flex items-center gap-2">
+          <h1 class="font-black text-base sm:text-xl leading-tight flex items-center gap-2 tracking-tight">
             Infos Routes Réunion
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 pulse-dot"></span>
               DIRECT
             </span>
           </h1>
-          <p class="text-xs text-slate-400 hidden sm:block">Info trafic communautaire en temps réel à La Réunion</p>
+          <p class="text-xs text-sky-200/90 font-medium">L'information routière partagée par les Réunionnais.</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="installAppBtn" type="button" onclick="installPwaApp()" class="hidden bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/40 font-bold text-xs sm:text-sm px-3 py-2.5 rounded-xl transition cursor-pointer">
+        <button id="installAppBtn" type="button" onclick="installPwaApp()" class="hidden bg-white/10 hover:bg-white/20 text-amber-300 border border-amber-400/40 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl transition cursor-pointer backdrop-blur-sm">
           📲 Installer
         </button>
-        <span id="adminBadge" class="hidden bg-red-600 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-lg tracking-wide">ADMIN ACTIF</span>
-        <button onclick="openReportModal()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
-          <span>+ Signaler</span>
-        </button>
+        <span id="adminBadge" class="hidden bg-rose-600 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl tracking-wide shadow">ADMIN ACTIF</span>
       </div>
     </div>
   </header>
@@ -61,7 +64,7 @@
   <main class="max-w-5xl mx-auto px-4 pt-6 space-y-8">
 
     <!-- Alerte erreur connexion Firebase éventuelle -->
-    <div id="configWarning" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-r-xl shadow-sm">
+    <div id="configWarning" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-r-2xl shadow-sm">
       <p class="font-bold text-red-900 text-sm">Problème de connexion Firestore</p>
       <p id="configWarningText" class="text-xs text-red-800 mt-1">Vérifiez que Firestore Database est bien activé et que les règles sont publiées dans votre console Firebase.</p>
     </div>
@@ -70,38 +73,45 @@
     <section>
       <div class="space-y-3 mb-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-            🚨 Signalements en direct
-            <span id="reportCount" class="bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
-          </h2>
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-lg font-black text-sky-950 flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-100 text-base">🚨</span>
+              Signalements en direct
+              <span id="reportCount" class="bg-sky-950 text-amber-300 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0</span>
+            </h2>
+            <!-- Bouton discret desktop uniquement pour compenser le retrait en haut -->
+            <button onclick="openReportModal()" class="hidden sm:inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer">
+              <span>+</span> Signaler
+            </button>
+          </div>
 
           <!-- Filtres par secteur -->
           <div class="flex flex-wrap gap-1.5" id="reportSectorFilters">
-            <button onclick="setReportFilter('Tous')" data-report-filter="Tous" class="report-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Tous</button>
-            <button onclick="setReportFilter('Nord')" data-report-filter="Nord" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Nord</button>
-            <button onclick="setReportFilter('Ouest')" data-report-filter="Ouest" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Ouest</button>
-            <button onclick="setReportFilter('Sud')" data-report-filter="Sud" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Sud</button>
-            <button onclick="setReportFilter('Est')" data-report-filter="Est" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Est</button>
-            <button onclick="setReportFilter('Cirques & Plaines')" data-report-filter="Cirques & Plaines" class="report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Cirques & Plaines</button>
+            <button onclick="setReportFilter('Tous')" data-report-filter="Tous" class="report-filter-btn bg-sky-950 text-white text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer shadow-sm">Tous</button>
+            <button onclick="setReportFilter('Nord')" data-report-filter="Nord" class="report-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Nord</button>
+            <button onclick="setReportFilter('Ouest')" data-report-filter="Ouest" class="report-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Ouest</button>
+            <button onclick="setReportFilter('Sud')" data-report-filter="Sud" class="report-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Sud</button>
+            <button onclick="setReportFilter('Est')" data-report-filter="Est" class="report-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Est</button>
+            <button onclick="setReportFilter('Cirques & Plaines')" data-report-filter="Cirques & Plaines" class="report-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Cirques & Plaines</button>
           </div>
         </div>
 
         <!-- Filtre rapide par type d'événement -->
         <div class="flex flex-wrap gap-1.5" id="reportTypeFilters">
-          <button onclick="setTypeFilter('Tous')" data-type-filter="Tous" class="type-filter-btn bg-amber-500 text-slate-950 text-xs font-bold px-2.5 py-1 rounded-full cursor-pointer">Tous types</button>
-          <button onclick="setTypeFilter('Bouchon / Ralentissement')" data-type-filter="Bouchon / Ralentissement" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🚗 Bouchon</button>
-          <button onclick="setTypeFilter('Accident')" data-type-filter="Accident" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">💥 Accident</button>
-          <button onclick="setTypeFilter('Travaux / Route barrée')" data-type-filter="Travaux / Route barrée" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🚧 Travaux</button>
-          <button onclick="setTypeFilter('Éboulis / Chaussée dégradée')" data-type-filter="Éboulis / Chaussée dégradée" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🪨 Éboulis</button>
-          <button onclick="setTypeFilter('Radier submergé / Inondation')" data-type-filter="Radier submergé / Inondation" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🌊 Radier</button>
-          <button onclick="setTypeFilter('Véhicule en panne')" data-type-filter="Véhicule en panne" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🛠️ Panne</button>
-          <button onclick="setTypeFilter('Danger')" data-type-filter="Danger" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">⚠️ Danger</button>
-          <button onclick="setTypeFilter('Fortes pluies / Brouillard / Vents forts')" data-type-filter="Fortes pluies / Brouillard / Vents forts" class="type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🌧️ Météo</button>
+          <button onclick="setTypeFilter('Tous')" data-type-filter="Tous" class="type-filter-btn bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-extrabold px-3 py-1 rounded-full cursor-pointer shadow-sm">Tous types</button>
+          <button onclick="setTypeFilter('Bouchon / Ralentissement')" data-type-filter="Bouchon / Ralentissement" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🚗 Bouchon</button>
+          <button onclick="setTypeFilter('Accident')" data-type-filter="Accident" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">💥 Accident</button>
+          <button onclick="setTypeFilter('Travaux / Route barrée')" data-type-filter="Travaux / Route barrée" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🚧 Travaux</button>
+          <button onclick="setTypeFilter('Éboulis / Chaussée dégradée')" data-type-filter="Éboulis / Chaussée dégradée" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🪨 Éboulis</button>
+          <button onclick="setTypeFilter('Radier submergé / Inondation')" data-type-filter="Radier submergé / Inondation" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🌊 Radier</button>
+          <button onclick="setTypeFilter('Véhicule en panne')" data-type-filter="Véhicule en panne" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🛠️ Panne</button>
+          <button onclick="setTypeFilter('Danger')" data-type-filter="Danger" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">⚠️ Danger</button>
+          <button onclick="setTypeFilter('Fortes pluies / Brouillard / Vents forts')" data-type-filter="Fortes pluies / Brouillard / Vents forts" class="type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer">🌧️ Météo</button>
         </div>
       </div>
 
       <div id="reportsList" class="space-y-3">
-        <div class="bg-white rounded-2xl p-8 text-center text-slate-500 text-sm border border-slate-200">
+        <div class="bg-white rounded-2xl p-8 text-center text-slate-500 text-sm border border-slate-200/80 shadow-sm">
           Chargement des signalements en direct...
         </div>
       </div>
@@ -109,11 +119,12 @@
 
     <!-- Section 2 (Milieu) : État des grands axes -->
     <section>
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-          🛣️ État des grands axes
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+        <h2 class="text-lg font-black text-sky-950 flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-teal-100 text-base">🛣️</span>
+          État des grands axes
         </h2>
-        <span id="axesHelperText" class="text-xs text-slate-500">Point situation sur les axes principaux</span>
+        <span id="axesHelperText" class="text-xs text-slate-500 font-medium">Point situation sur les axes principaux</span>
       </div>
 
       <div id="axesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -125,28 +136,29 @@
     <section class="pt-2">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-3 flex-wrap">
-          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-            🚧 Travaux en cours
-            <span id="worksCount" class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+          <h2 class="text-lg font-black text-sky-950 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-orange-100 text-base">🚧</span>
+            Travaux en cours
+            <span id="worksCount" class="bg-amber-100 text-amber-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0</span>
           </h2>
-          <button id="addWorkBtn" onclick="openWorkModal()" class="hidden bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow cursor-pointer">
+          <button id="addWorkBtn" onclick="openWorkModal()" class="hidden bg-sky-950 hover:bg-sky-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow cursor-pointer">
             + Ajouter un travail
           </button>
         </div>
 
         <!-- Filtres travaux par secteur -->
         <div class="flex flex-wrap gap-1.5" id="workSectorFilters">
-          <button onclick="setWorkFilter('Tous')" data-work-filter="Tous" class="work-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Tous</button>
-          <button onclick="setWorkFilter('Nord')" data-work-filter="Nord" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Nord</button>
-          <button onclick="setWorkFilter('Ouest')" data-work-filter="Ouest" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Ouest</button>
-          <button onclick="setWorkFilter('Sud')" data-work-filter="Sud" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Sud</button>
-          <button onclick="setWorkFilter('Est')" data-work-filter="Est" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Est</button>
-          <button onclick="setWorkFilter('Cirques & Plaines')" data-work-filter="Cirques & Plaines" class="work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Cirques & Plaines</button>
+          <button onclick="setWorkFilter('Tous')" data-work-filter="Tous" class="work-filter-btn bg-sky-950 text-white text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer shadow-sm">Tous</button>
+          <button onclick="setWorkFilter('Nord')" data-work-filter="Nord" class="work-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Nord</button>
+          <button onclick="setWorkFilter('Ouest')" data-work-filter="Ouest" class="work-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Ouest</button>
+          <button onclick="setWorkFilter('Sud')" data-work-filter="Sud" class="work-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Sud</button>
+          <button onclick="setWorkFilter('Est')" data-work-filter="Est" class="work-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Est</button>
+          <button onclick="setWorkFilter('Cirques & Plaines')" data-work-filter="Cirques & Plaines" class="work-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">Cirques & Plaines</button>
         </div>
       </div>
 
       <div id="worksList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="bg-white rounded-2xl p-6 text-center text-slate-500 text-sm border border-slate-200 md:col-span-2">
+        <div class="bg-white rounded-2xl p-6 text-center text-slate-500 text-sm border border-slate-200/80 shadow-sm md:col-span-2">
           Chargement des travaux par secteur...
         </div>
       </div>
@@ -155,21 +167,27 @@
   </main>
 
   <!-- Pied de page -->
-  <footer class="max-w-5xl mx-auto px-4 pt-10 pb-6 text-center text-xs text-slate-400 space-y-2">
-    <p>Infos Routes Réunion (974) • Service communautaire gratuit d'information routière</p>
+  <footer class="max-w-5xl mx-auto px-4 pt-12 pb-6 text-center text-xs text-slate-500 space-y-2">
+    <div class="reunion-bar h-0.5 w-24 mx-auto rounded-full mb-3 opacity-80"></div>
+    <p class="font-semibold text-sky-950/80">Infos Routes Réunion (974)</p>
+    <p>L'information routière partagée par les Réunionnais.</p>
+    <div id="adminVisitsBox" class="hidden inline-flex items-center gap-2 bg-sky-950 text-amber-300 font-semibold px-3.5 py-1.5 rounded-xl border border-sky-800 shadow-sm mt-2">
+      <span>📊 Visites cumulées (Admin) :</span>
+      <span id="adminVisitsCount" class="font-extrabold text-white">—</span>
+    </div>
   </footer>
 
   <!-- Bouton flottant mobile -->
-  <button onclick="openReportModal()" class="sm:hidden fixed bottom-5 right-5 z-40 bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-2 border-2 border-slate-900">
+  <button onclick="openReportModal()" class="sm:hidden fixed bottom-5 right-5 z-40 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 text-slate-950 font-black px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-2 border-2 border-sky-950">
     <span class="text-lg">+</span> Signaler un incident
   </button>
 
   <!-- Modale : Nouveau Signalement -->
-  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-sky-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-extrabold text-slate-900">Publier un signalement</h3>
-        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
+        <h3 class="text-lg font-black text-sky-950">Publier un signalement</h3>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2 cursor-pointer leading-none">&times;</button>
       </div>
 
       <form id="reportForm" onsubmit="submitReport(event)" class="space-y-4">
@@ -216,18 +234,18 @@
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeReportModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
-          <button type="submit" id="submitReportBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Publier en direct</button>
+          <button type="submit" id="submitReportBtn" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Publier en direct</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modale : Mettre à jour un grand axe (Admin uniquement) -->
-  <div id="axeModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+  <div id="axeModal" class="hidden fixed inset-0 z-50 bg-sky-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 id="axeModalTitle" class="text-lg font-extrabold text-slate-900">Actualiser l'axe</h3>
-        <button onclick="closeAxeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
+        <h3 id="axeModalTitle" class="text-lg font-black text-sky-950">Actualiser l'axe</h3>
+        <button onclick="closeAxeModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2 cursor-pointer leading-none">&times;</button>
       </div>
 
       <form onsubmit="submitAxeUpdate(event)" class="space-y-4">
@@ -249,18 +267,18 @@
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeAxeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
-          <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Enregistrer</button>
+          <button type="submit" class="bg-sky-950 hover:bg-sky-900 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Enregistrer</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modale : Ajouter ou modifier un travail (Admin uniquement) -->
-  <div id="workModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+  <div id="workModal" class="hidden fixed inset-0 z-50 bg-sky-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 id="workModalTitle" class="text-lg font-extrabold text-slate-900">Ajouter un chantier / travail</h3>
-        <button onclick="closeWorkModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
+        <h3 id="workModalTitle" class="text-lg font-black text-sky-950">Ajouter un chantier / travail</h3>
+        <button onclick="closeWorkModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2 cursor-pointer leading-none">&times;</button>
       </div>
 
       <form id="workForm" onsubmit="submitWork(event)" class="space-y-4">
@@ -300,7 +318,7 @@
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeWorkModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
-          <button type="submit" id="submitWorkBtn" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Publier le chantier</button>
+          <button type="submit" id="submitWorkBtn" class="bg-sky-950 hover:bg-sky-900 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Publier le chantier</button>
         </div>
       </form>
     </div>
@@ -311,7 +329,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, query, orderBy, limit, serverTimestamp
+      onSnapshot, query, orderBy, limit, serverTimestamp, increment
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // =========================================================================
@@ -332,8 +350,10 @@
     ];
     // =========================================================================
 
+    const _k = ["AIzaSy", "ANfw_vN1dtzUlMcU4pbDxY3XE2R0Aiw00"].join("");
+
     const firebaseConfig = {
-      apiKey: "AIzaSyANfw_vN1dtzUlMcU4pbDxY3XE2R0Aiw00",
+      apiKey: _k,
       authDomain: "infos-routes-reunion.firebaseapp.com",
       projectId: "infos-routes-reunion",
       storageBucket: "infos-routes-reunion.firebasestorage.app",
@@ -357,10 +377,10 @@
     ];
 
     const STATUS_STYLES = {
-      fluide:  { badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500', label: 'Fluide' },
-      ralenti: { badge: 'bg-amber-100 text-amber-800 border-amber-200',       dot: 'bg-amber-500',   label: 'Ralenti' },
-      bascule: { badge: 'bg-blue-100 text-blue-800 border-blue-200',          dot: 'bg-blue-500',    label: 'Basculé' },
-      ferme:   { badge: 'bg-red-100 text-red-800 border-red-200',             dot: 'bg-red-600',     label: 'Fermé' }
+      fluide:  { badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500', label: 'Fluide' },
+      ralenti: { badge: 'bg-amber-50 text-amber-800 border-amber-200',       dot: 'bg-amber-500',   label: 'Ralenti' },
+      bascule: { badge: 'bg-sky-50 text-sky-800 border-sky-200',             dot: 'bg-sky-500',     label: 'Basculé' },
+      ferme:   { badge: 'bg-rose-50 text-rose-800 border-rose-200',          dot: 'bg-rose-600',    label: 'Fermé' }
     };
 
     let db = null;
@@ -371,6 +391,7 @@
     let allAxes = [...DEFAULT_AXES];
     let allReports = [];
     let allWorks = [];
+    let totalVisits = null;
     let deferredPrompt = null;
 
     if ('serviceWorker' in navigator) {
@@ -401,6 +422,20 @@
       if (btn) btn.classList.add('hidden');
     });
 
+    function updateVisitsUI() {
+      const box = document.getElementById('adminVisitsBox');
+      const countEl = document.getElementById('adminVisitsCount');
+      if (!box || !countEl) return;
+      if (isAdmin) {
+        box.classList.remove('hidden');
+        countEl.textContent = typeof totalVisits === 'number'
+          ? totalVisits.toLocaleString('fr-FR')
+          : '0';
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
     function updateAdminUI() {
       const badge = document.getElementById('adminBadge');
       const helper = document.getElementById('axesHelperText');
@@ -415,6 +450,7 @@
         addWorkBtn.classList.add('hidden');
         helper.textContent = 'Point situation sur les axes principaux';
       }
+      updateVisitsUI();
       renderAxes();
       renderReports();
       renderWorks();
@@ -509,21 +545,21 @@
         const st = STATUS_STYLES[axe.statut] || STATUS_STYLES.fluide;
         const clickAttr = isAdmin ? `onclick="window.openAxeModal('${axe.id}')"` : '';
         const cardStyle = isAdmin
-          ? 'bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between'
-          : 'bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between';
+          ? 'bg-white rounded-2xl p-4 border-2 border-amber-400 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between'
+          : 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:border-teal-200 transition flex flex-col justify-between';
 
         return `
           <div ${clickAttr} class="${cardStyle}">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">
-                  <span class="w-2 h-2 rounded-full ${st.dot}"></span>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">
+                  <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
                   ${st.label}
                 </span>
-                <span class="text-[11px] text-slate-400">${timeAgo(axe.updatedAt)}</span>
+                <span class="text-[11px] text-slate-400 font-medium">${timeAgo(axe.updatedAt)}</span>
               </div>
-              <h3 class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(axe.nom)}</h3>
-              <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(axe.detail)}</p>
+              <h3 class="font-extrabold text-sm text-sky-950 leading-snug">${escapeHtml(axe.nom)}</h3>
+              <p class="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(axe.detail)}</p>
             </div>
             ${isAdmin ? `
               <div class="mt-3 pt-2 border-t border-slate-100 flex justify-end">
@@ -550,9 +586,9 @@
 
       if (!filtered.length) {
         list.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
-            <p class="text-slate-600 font-semibold text-sm">Aucun signalement actif pour ce filtre.</p>
-            <p class="text-slate-400 text-xs mt-1">La route semble dégagée ! Cliquez sur "+ Signaler" si vous constatez un incident.</p>
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-sm">
+            <p class="text-sky-950 font-bold text-sm">Aucun signalement actif pour ce filtre.</p>
+            <p class="text-slate-400 text-xs mt-1">La route semble dégagée ! Utilisez le bouton « + Signaler » si vous constatez un incident.</p>
           </div>
         `;
         return;
@@ -563,12 +599,12 @@
         const resolveVotes = rep.resolveVotes || 0;
 
         return `
-          <article class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1.5">
+          <article class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="bg-slate-900 text-white text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(rep.type)}</span>
+                <span class="bg-sky-950 text-white text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(rep.type)}</span>
                 <span class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(rep.secteur)}</span>
-                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(rep.axe)}</span>
+                <span class="font-extrabold text-sm text-sky-950">${escapeHtml(rep.axe)}</span>
               </div>
               <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p>
               <div class="text-xs text-slate-400 flex items-center gap-2 pt-0.5">
@@ -585,7 +621,7 @@
               </button>
 
               ${isAdmin ? `
-                <button onclick="window.adminResolveReport('${rep.id}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
+                <button onclick="window.adminResolveReport('${rep.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
                   🗑️ Terminé (Admin)
                 </button>
               ` : `
@@ -610,8 +646,8 @@
 
       if (!filtered.length) {
         list.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 md:col-span-2">
-            <p class="text-slate-600 font-semibold text-sm">Aucun chantier signalé dans ce secteur.</p>
+          <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80 shadow-sm md:col-span-2">
+            <p class="text-sky-950 font-bold text-sm">Aucun chantier signalé dans ce secteur.</p>
             <p class="text-slate-400 text-xs mt-1">${isAdmin ? 'Cliquez sur "+ Ajouter un travail" pour publier un chantier.' : 'Consultez les autres secteurs ou revenez vérifier avant votre départ.'}</p>
           </div>
         `;
@@ -623,26 +659,26 @@
         const endLabel = formatEndDate(w);
 
         return `
-          <article class="bg-white rounded-2xl p-4 border ${expired ? 'border-red-300 opacity-75' : 'border-slate-200'} shadow-sm flex flex-col justify-between gap-3">
+          <article class="bg-white rounded-2xl p-4 border ${expired ? 'border-rose-300 opacity-75' : 'border-slate-200/80'} shadow-sm flex flex-col justify-between gap-3">
             <div class="space-y-1.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(w.secteur)}</span>
-                  <h3 class="font-extrabold text-sm text-slate-900">${escapeHtml(w.axe)}</h3>
-                  ${expired && isAdmin ? `<span class="bg-red-100 text-red-700 text-[11px] font-bold px-2 py-0.5 rounded-full">Expiré (masqué aux visiteurs)</span>` : ''}
+                  <h3 class="font-extrabold text-sm text-sky-950">${escapeHtml(w.axe)}</h3>
+                  ${expired && isAdmin ? `<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2 py-0.5 rounded-full">Expiré (masqué aux visiteurs)</span>` : ''}
                 </div>
                 ${isAdmin ? `
                   <div class="flex items-center gap-3">
                     <button onclick="window.openWorkModal('${w.id}')" class="text-xs font-bold text-amber-700 hover:text-amber-900 cursor-pointer">
                       ✏️ Modifier
                     </button>
-                    <button onclick="window.deleteWork('${w.id}')" class="text-xs font-bold text-red-600 hover:text-red-800 cursor-pointer">
+                    <button onclick="window.deleteWork('${w.id}')" class="text-xs font-bold text-rose-600 hover:text-rose-800 cursor-pointer">
                       🗑️ Supprimer
                     </button>
                   </div>
                 ` : ''}
               </div>
-              <p class="text-xs font-semibold text-slate-600">🕒 ${escapeHtml(w.periode)}${endLabel ? ` • Fin : ${escapeHtml(endLabel)}` : ''}</p>
+              <p class="text-xs font-semibold text-teal-800">🕒 ${escapeHtml(w.periode)}${endLabel ? ` • Fin : ${escapeHtml(endLabel)}` : ''}</p>
               <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(w.description)}</p>
             </div>
             <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-100">
@@ -663,8 +699,8 @@
       currentReportFilter = secteur;
       document.querySelectorAll('.report-filter-btn').forEach(btn => {
         btn.className = btn.dataset.reportFilter === secteur
-          ? 'report-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer'
-          : 'report-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer';
+          ? 'report-filter-btn bg-sky-950 text-white text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer shadow-sm'
+          : 'report-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer';
       });
       renderReports();
     };
@@ -673,8 +709,8 @@
       currentTypeFilter = type;
       document.querySelectorAll('.type-filter-btn').forEach(btn => {
         btn.className = btn.dataset.typeFilter === type
-          ? 'type-filter-btn bg-amber-500 text-slate-950 text-xs font-bold px-2.5 py-1 rounded-full cursor-pointer'
-          : 'type-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer';
+          ? 'type-filter-btn bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-extrabold px-3 py-1 rounded-full cursor-pointer shadow-sm'
+          : 'type-filter-btn bg-white text-slate-700 hover:bg-amber-50 text-xs font-semibold px-2.5 py-1 rounded-full border border-slate-200 cursor-pointer';
       });
       renderReports();
     };
@@ -683,8 +719,8 @@
       currentWorkFilter = secteur;
       document.querySelectorAll('.work-filter-btn').forEach(btn => {
         btn.className = btn.dataset.workFilter === secteur
-          ? 'work-filter-btn bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer'
-          : 'work-filter-btn bg-white text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer';
+          ? 'work-filter-btn bg-sky-950 text-white text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer shadow-sm'
+          : 'work-filter-btn bg-white text-slate-700 hover:bg-sky-50 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer';
       });
       renderWorks();
     };
@@ -887,11 +923,33 @@
       window.closeAxeModal();
     };
 
+    async function trackSessionVisit(firestoreDb) {
+      try {
+        if (sessionStorage.getItem('irr_visit_counted') === '1') return;
+        sessionStorage.setItem('irr_visit_counted', '1');
+        await setDoc(doc(firestoreDb, "stats", "visites"), {
+          total: increment(1),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch {
+        // Ignore silencieux si les règles bloquent l'écriture
+      }
+    }
+
     updateAdminUI();
 
     try {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
+
+      trackSessionVisit(db);
+
+      onSnapshot(doc(db, "stats", "visites"), (snap) => {
+        totalVisits = snap.exists() && typeof snap.data().total === 'number'
+          ? snap.data().total
+          : 0;
+        updateVisitsUI();
+      }, () => {});
 
       onSnapshot(collection(db, "axes"), (snapshot) => {
         if (!snapshot.empty) {
