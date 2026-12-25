@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Infos Routes Réunion (974) - Trafic en Temps Réel</title>
+  <title>Infos Routes Réunion 974 | Trafic, bouchons, accidents et travaux en direct</title>
+  <meta name="description" content="Consultez et partagez les informations routières à La Réunion : bouchons, accidents, travaux, routes barrées et dangers en direct." />
 
   <!-- PWA & Mobile -->
   <link rel="manifest" href="./manifest.json" />
@@ -17,19 +18,239 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; }
-    .pulse-dot {
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    :root {
+      --ink: #10243a;
+      --muted: #64748b;
+      --navy: #102b46;
+      --blue: #176b87;
+      --teal: #13a89e;
+      --sun: #f5b82e;
+      --paper: #f4f7f9;
+      --line: #e2e8ef;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.25); }
+    * { box-sizing: border-box; }
+    /* Leaflet ne doit jamais recouvrir les fenêtres de saisie. */
+    #map { position: relative; z-index: 0; isolation: isolate; }
+    #reportModal, #workModal { z-index: 3000; }
+    #toastBanner { z-index: 4000; }
+    #reportLocationMap { position: relative; z-index: 0; isolation: isolate; overflow: hidden; }
+    #reportModal > div, #workModal > div { position: relative; isolation: isolate; overscroll-behavior: contain; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      padding-bottom: 48px;
     }
-    .reunion-bar {
-      background: linear-gradient(90deg, #0ea5e9 0%, #0d9488 35%, #f59e0b 65%, #ef4444 100%);
+    .site-header {
+      position: relative; z-index: 40; color: white;
+      background: #102b46;
+      box-shadow: 0 8px 28px rgba(9, 30, 50, .18);
+    }
+    .header-topline {
+      height: 5px;
+      background: linear-gradient(90deg, #0d9488 0 28%, #f5b82e 28% 52%, #e87538 52% 76%, #176b87 76%);
+    }
+    .site-header-inner {
+      max-width: 1180px; margin: auto; padding: 18px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .brand-lockup { display:flex; align-items:center; gap:14px; min-width:0; }
+    .brand-mark {
+      border: 1px solid rgba(255,255,255,.25); border-radius: 15px;
+      background: linear-gradient(145deg,#f8c64b,#e99a24);
+      color: #172d42; font-size: 19px; font-weight: 900; letter-spacing:-1px;
+      padding: 12px 13px; box-shadow: 0 7px 16px rgba(0,0,0,.18); cursor:pointer;
+    }
+    .brand-title-row { display:flex; align-items:center; gap:11px; flex-wrap:wrap; }
+    .brand-copy h1 { margin:0; font-size:17px; font-weight:900; letter-spacing:.075em; line-height:1.2; }
+    .brand-copy h1 span { color:#f6c44c; }
+    .brand-copy p { margin:5px 0 0; color:#b9cbd9; font-size:11px; letter-spacing:.025em; }
+    .live-pill {
+      display:inline-flex; align-items:center; gap:6px; border:1px solid rgba(55,211,170,.35);
+      color:#8ce5c9; background:rgba(15,159,125,.15); border-radius:999px;
+      padding:5px 9px; font-size:9px; font-weight:900; letter-spacing:.09em;
+    }
+    .live-pill i,.island-live i,.hero-eyebrow-dot {
+      width:7px; height:7px; display:inline-block; border-radius:50%; background:#4ee0a9;
+      box-shadow:0 0 0 4px rgba(78,224,169,.13); animation:pulse 2s infinite;
+    }
+    .header-actions { display:flex; align-items:center; gap:9px; }
+    .install-app { border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:9px 12px;
+      background:rgba(255,255,255,.09); color:#fff; font-size:11px; font-weight:800; cursor:pointer; }
+    .admin-pill { border-radius:9px; padding:8px 10px; background:#e34c58; color:white; font-size:10px; font-weight:900; }
+    .welcome-hero {
+      position:relative; overflow:hidden; color:white;
+      background: radial-gradient(ellipse at 82% 30%,rgba(24,151,151,.36),transparent 35%),
+                  linear-gradient(118deg,#102b46 0%,#124c65 57%,#087e7c 100%);
+      min-height:320px;
+    }
+    .hero-pattern {
+      position:absolute; inset:0; opacity:.12; pointer-events:none;
+      background-image:linear-gradient(rgba(255,255,255,.15) 1px,transparent 1px),
+                       linear-gradient(90deg,rgba(255,255,255,.15) 1px,transparent 1px);
+      background-size:42px 42px; mask-image:linear-gradient(90deg,black,transparent 90%);
+    }
+    .hero-content {
+      position:relative; max-width:1180px; margin:auto; padding:46px 24px 42px;
+      display:grid; grid-template-columns:1.1fr .9fr; align-items:center; gap:36px;
+    }
+    .hero-eyebrow { display:flex; align-items:center; gap:10px; color:#a8e7db; font-size:10px; font-weight:900; letter-spacing:.17em; }
+    .hero-eyebrow-dot { width:6px; height:6px; }
+    .hero-copy h2 { margin:17px 0 12px; font-size:clamp(34px,4.2vw,53px); line-height:1.04; letter-spacing:-.055em; font-weight:900; }
+    .hero-copy h2 em { color:#f7c64b; font-style:normal; }
+    .hero-copy > p { max-width:510px; margin:0; color:#d0e0e8; font-size:14px; line-height:1.8; }
+    .hero-report-button {
+      display:inline-flex; align-items:center; gap:11px; margin-top:23px; padding:13px 18px;
+      border:0; border-radius:12px; background:#f6bd3e; color:#172d42;
+      font-size:13px; font-weight:900; box-shadow:0 9px 22px rgba(4,20,34,.2); cursor:pointer;
+      transition:transform .18s,background .18s;
+    }
+    .hero-report-button:hover { transform:translateY(-2px); background:#ffd36b; }
+    .hero-report-button span { font-size:21px; line-height:12px; }
+    .hero-trust { margin-top:17px; color:#b7d2dc; font-size:10px; font-weight:600; }
+    .hero-trust span { color:#58d4ae; margin-right:6px; }
+    .hero-visual { position:relative; min-height:225px; display:flex; align-items:center; justify-content:center; }
+    .island-orbit { position:absolute; width:245px; height:245px; border:1px solid rgba(255,255,255,.15); border-radius:50%; }
+    .orbit-two { width:195px; height:195px; border-style:dashed; transform:rotate(24deg); }
+    .island-card {
+      position:relative; width:170px; height:190px; padding:15px; border-radius:22px;
+      background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.07));
+      border:1px solid rgba(255,255,255,.3); box-shadow:0 22px 50px rgba(3,20,33,.25);
+      backdrop-filter:blur(12px); transform:rotate(-5deg);
+    }
+    .island-card-top,.island-card-bottom { display:flex; align-items:center; justify-content:space-between; }
+    .island-card-top > span:first-child { font-size:19px; font-weight:900; color:#f7c64b; }
+    .island-live { display:flex; align-items:center; gap:6px; font-size:8px; font-weight:900; letter-spacing:.1em; }
+    .island-live i { width:5px; height:5px; }
+    .island-silhouette { margin:17px auto 13px; width:105px; height:95px; display:flex; align-items:center; justify-content:center;
+      text-align:center; font-size:17px; line-height:1.05; letter-spacing:.11em; font-weight:900; color:#e4faf4;
+      clip-path:polygon(47% 0,58% 10%,55% 22%,70% 30%,65% 42%,79% 50%,72% 62%,82% 73%,65% 82%,56% 100%,42% 88%,29% 92%,24% 76%,11% 68%,20% 54%,13% 42%,28% 31%,25% 19%,39% 15%);
+      background:linear-gradient(145deg,#f6c64e,#e98d38);
+    }
+    .island-card-bottom { font-size:7px; letter-spacing:.08em; color:#d4e9ed; }
+    .island-card-bottom b { color:#f6c64e; letter-spacing:2px; }
+    .floating-note {
+      position:absolute; display:flex; align-items:center; gap:9px; padding:10px 12px; border-radius:12px;
+      color:#173149; background:#fff; box-shadow:0 12px 28px rgba(2,20,35,.2);
+    }
+    .floating-note > span { display:grid; place-items:center; width:30px; height:30px; border-radius:9px; background:#e8f5f2; font-size:16px; }
+    .floating-note b,.floating-note small { display:block; white-space:nowrap; }
+    .floating-note b { font-size:10px; font-weight:900; }
+    .floating-note small { margin-top:2px; color:#718096; font-size:8px; }
+    .note-top { top:15px; right:0; } .note-bottom { bottom:7px; left:0; }
+    .hero-bottom-line { height:4px; display:flex; }
+    .hero-bottom-line span:nth-child(1){width:28%;background:#12a89e}.hero-bottom-line span:nth-child(2){width:24%;background:#f5bd3e}
+    .hero-bottom-line span:nth-child(3){width:25%;background:#e8783e}.hero-bottom-line span:nth-child(4){flex:1;background:#1a7892}
+    .main-content { padding-top:34px; }
+    .main-content section { scroll-margin-top:90px; }
+    .main-content section > div:first-child h2 { letter-spacing:-.035em; }
+    #reportsList > div, #worksList > div {
+      border:1px solid #e3eaf0 !important; border-radius:17px !important;
+      box-shadow:0 5px 16px rgba(22,48,70,.055) !important;
+      transition:transform .18s,box-shadow .18s,border-color .18s;
+    }
+    #reportsList > div:hover, #worksList > div:hover {
+      transform:translateY(-2px); border-color:#b9d9d8 !important;
+      box-shadow:0 11px 24px rgba(22,48,70,.09) !important;
+    }
+    .main-content section h2 { color:#17344d !important; }
+    .report-filter-btn,.type-filter-btn { transition:all .16s ease; }
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+      outline:3px solid rgba(20,157,150,.35); outline-offset:2px;
+    }
+    input,select,textarea { accent-color:#0d9488; }
+    @media (max-width:760px) {
+      .site-header-inner { padding:13px 15px; }
+      .brand-mark { padding:10px 11px; font-size:16px; border-radius:12px; }
+      .brand-copy h1 { font-size:12px; letter-spacing:.045em; }
+      .brand-copy p { font-size:9px; }
+      .brand-title-row { gap:7px; }
+      .live-pill { padding:4px 6px; font-size:7px; }
+      .install-app { padding:8px; font-size:9px; }
+      .welcome-hero { min-height:0; }
+      .hero-content { grid-template-columns:1fr; gap:12px; padding:35px 20px 29px; }
+      .hero-copy h2 { font-size:39px; margin-top:13px; }
+      .hero-copy > p { font-size:12px; line-height:1.7; }
+      .hero-report-button { margin-top:18px; width:100%; justify-content:center; }
+      .hero-trust { font-size:9px; }
+      .hero-visual { min-height:185px; margin-top:4px; }
+      .island-orbit { width:190px; height:190px; }
+      .orbit-two { width:150px; height:150px; }
+      .island-card { width:135px; height:150px; padding:11px; border-radius:17px; }
+      .island-card-top > span:first-child { font-size:15px; }
+      .island-silhouette { width:82px; height:72px; font-size:13px; margin:11px auto; }
+      .floating-note { padding:8px; gap:6px; }
+      .floating-note > span { width:25px; height:25px; font-size:13px; }
+      .floating-note b { font-size:8px; } .floating-note small { font-size:7px; }
+      .note-top { right:0; top:4px; } .note-bottom { left:0; bottom:0; }
+      .main-content { padding-top:24px; }
+      .main-content section { min-width:0; }
+      #reportSectorFilters,#reportTypeFilters { overflow-x:auto; flex-wrap:nowrap; padding-bottom:5px; scrollbar-width:thin; }
+      #reportSectorFilters button,#reportTypeFilters button { flex:0 0 auto; }
+    }
+    @media (max-width:390px) {
+      .brand-copy h1 { font-size:10px; }
+      .brand-copy p { max-width:175px; }
+      .admin-pill { font-size:8px; padding:6px; }
+      .hero-copy h2 { font-size:34px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
     }
   </style>
-</head>
+
+  <style id="mobile-modern-design">
+    :root{--surface:#fff;--background:#eef3f6;--ink:#122b40;--accent:#007e80;--highlight:#ffc54b}
+    html{scroll-behavior:smooth}
+    body{background:var(--background);color:var(--ink)}
+    .site-header{box-shadow:none}
+    .welcome-hero{background:radial-gradient(circle at 85% 20%,#147f84 0%,transparent 42%),linear-gradient(125deg,#102b46,#13596c)}
+    .hero-content{max-width:1120px;padding-top:38px;padding-bottom:38px}
+    .hero-copy h2{font-size:clamp(34px,4.4vw,55px)}
+    .hero-report-button{min-height:48px}
+    .quick-nav{max-width:1072px;margin:22px auto 0;padding:0 16px;display:flex;gap:10px}
+    .quick-nav a{flex:1;text-align:center;padding:12px;background:white;border:1px solid #dce5eb;border-radius:12px;font-size:13px;font-weight:800;color:#21445a;text-decoration:none}
+    .quick-nav a:hover{border-color:var(--accent);color:var(--accent)}
+    .main-content{max-width:1104px;padding-top:24px}
+    .main-content section{background:white;border:1px solid #dfe7ed;border-radius:22px;padding:22px;box-shadow:0 6px 22px rgba(22,48,70,.045);scroll-margin-top:16px}
+    .main-content section h2{font-size:21px}
+    #reportSectorFilters button,#reportTypeFilters button,#travauxSectorFilters button{min-height:38px}
+    #reportsList,#worksList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    #reportsList article,#worksList article{border-radius:16px!important;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between}
+    #reportsList article{border-left:4px solid #e8ad29!important}
+    #reportsList article > div:last-child{align-items:stretch;justify-content:flex-end}
+    #reportsList article button{min-height:40px}
+    #reportsList article p{overflow-wrap:anywhere}
+    .mobile-report-action{display:none}
+    @media(max-width:767px){
+      body{padding-bottom:100px}
+      .site-header-inner{padding:12px 14px}
+      .welcome-hero .hero-content{padding:26px 16px 22px}
+      .hero-copy h2{font-size:35px}
+      .hero-copy>p{font-size:13px}
+      .hero-visual{display:none}
+      .hero-report-button{margin-top:16px}
+      .hero-trust{margin-top:12px}
+      .quick-nav{margin-top:14px;padding:0 12px}
+      .main-content{padding:14px 12px 0;gap:18px}
+      .main-content section{padding:14px;border-radius:16px}
+      .main-content section h2{font-size:17px}
+      #reportsList,#worksList{grid-template-columns:minmax(0,1fr);gap:10px}
+      #reportSectorFilters,#reportTypeFilters{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;padding-bottom:7px;max-width:100%}
+      #reportSectorFilters button,#reportTypeFilters button{flex-shrink:0;white-space:nowrap}
+      #reportsList article{padding:14px}
+      #reportsList article > div:last-child{align-items:stretch}
+      #reportsList article button{min-height:44px}
+      .mobile-report-action{display:block;position:fixed;z-index:35;bottom:calc(10px + env(safe-area-inset-bottom));left:12px;right:12px;min-height:50px;border:0;border-radius:15px;background:#ffc54b;color:#172d42;font-size:15px;font-weight:900;box-shadow:0 5px 24px rgba(15,35,55,.28)}
+      body:has(#reportModal:not(.hidden)) .mobile-report-action,body:has(#workModal:not(.hidden)) .mobile-report-action{display:none}
+      footer{padding-bottom:28px}
+    }
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  </style>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head>
 <body class="bg-gradient-to-b from-sky-50/70 via-slate-50 to-emerald-50/30 text-slate-900 min-h-screen pb-24">
 
   <!-- Toast de confirmation visuelle -->
@@ -40,36 +261,58 @@
     </div>
   </div>
 
-  <!-- En-tête inspiré de La Réunion (sans bouton Signaler) -->
-  <header class="sticky top-0 z-40 shadow-lg bg-gradient-to-r from-sky-950 via-teal-950 to-emerald-950 text-white">
-    <div class="reunion-bar h-1.5 w-full"></div>
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <button type="button" onclick="toggleAdmin()" title="Accès Admin" class="bg-gradient-to-br from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 text-slate-950 font-black text-lg px-3 py-1.5 rounded-xl tracking-tight cursor-pointer transition shadow-md">
-          974
-        </button>
-        <div>
-          <h1 class="font-black text-base sm:text-xl leading-tight flex items-center gap-2 tracking-tight">
-            Infos Routes Réunion
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 px-2 py-0.5 rounded-full">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 pulse-dot"></span>
-              DIRECT
-            </span>
-          </h1>
-          <p class="text-xs text-sky-200/90 font-medium">L'information routière partagée par les Réunionnais.</p>
+  <!-- En-tête : identité visuelle Infos Routes Réunion -->
+  <header class="site-header">
+    <div class="header-topline"></div>
+    <div class="site-header-inner">
+      <div class="brand-lockup">
+        <button type="button" onclick="toggleAdmin()" title="Accès Admin" class="brand-mark">974</button>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1>INFOS ROUTES <span>RÉUNION</span></h1>
+            <span class="live-pill"><i></i> EN DIRECT</span>
+          </div>
+          <p>La route, on la partage ensemble.</p>
         </div>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button id="installAppBtn" type="button" onclick="installPwaApp()" class="hidden bg-white/10 hover:bg-white/20 text-amber-300 border border-amber-400/40 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl transition cursor-pointer backdrop-blur-sm">
-          📲 Installer
-        </button>
-        <span id="adminBadge" class="hidden bg-rose-600 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl tracking-wide shadow">ADMIN ACTIF</span>
+      <div class="header-actions">
+        <button id="installAppBtn" type="button" onclick="installPwaApp()" class="install-app hidden">↓ Installer l’application</button>
+        <span id="adminBadge" class="hidden admin-pill">ADMIN ACTIF</span>
       </div>
     </div>
-  </header>
+  <button id="adminNoticeBtn" class="hidden" onclick="window.setNotice()">📢 Ajouter un message en haut de page</button></header>
 
-  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-8">
+  <!-- Bandeau d'accueil -->
+  <section class="welcome-hero">
+    <div class="hero-pattern"></div>
+    <div class="hero-content">
+      <div class="hero-copy">
+        <span class="hero-eyebrow"><span class="hero-eyebrow-dot"></span> LE TRAFIC À LA RÉUNION</span>
+        <h2>Ensemble,<br><em>roulons informés.</em></h2>
+        <p>Accidents, bouchons, travaux et dangers : consultez les informations partagées par les automobilistes de toute l’île.</p>
+        <button type="button" onclick="openReportModal()" class="hero-report-button"><span>＋</span> Signaler un événement</button>
+        <div class="hero-trust"><span>●</span> Une information collaborative et actualisée en direct</div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="island-orbit orbit-one"></div>
+        <div class="island-orbit orbit-two"></div>
+        <div class="island-card">
+          <div class="island-card-top"><span>974</span><span class="island-live"><i></i> LIVE</span></div>
+          <div class="island-silhouette">ÎLE<br>DE LA<br>RÉUNION</div>
+          <div class="island-card-bottom"><span>ROUTES & MOBILITÉ</span><b>● ● ●</b></div>
+        </div>
+        <div class="floating-note note-top"><span>🚗</span><div><b>Trafic partagé</b><small>Par les Réunionnais</small></div></div>
+        <div class="floating-note note-bottom"><span>📍</span><div><b>5 secteurs</b><small>Toute l’île couverte</small></div></div>
+      </div>
+    </div>
+    <div class="hero-bottom-line"><span></span><span></span><span></span><span></span></div>
+  </section>
+
+  <nav class="quick-nav" aria-label="Navigation rapide">
+    <a href="#signalements">🚨 Signalements</a>
+    <a href="#travaux">🚧 Travaux</a>
+  </nav>
+  <main class="main-content max-w-6xl mx-auto px-4 pt-8 space-y-10">
 
     <!-- Alerte erreur connexion Firebase éventuelle -->
     <div id="configWarning" class="hidden bg-red-50 border-l-4 border-red-600 p-4 rounded-r-2xl shadow-sm">
@@ -77,8 +320,8 @@
       <p id="configWarningText" class="text-xs text-red-800 mt-1">Vérifiez que Firestore Database est bien activé et que les règles sont publiées dans votre console Firebase.</p>
     </div>
 
-    <!-- Section 1 (Haut) : Fil des signalements en direct -->
-    <section>
+    <!-- Section 1 : Signalements -->
+    <section id="signalements"><div id="adminMessage" class="hidden bg-amber-100 p-4 rounded-xl mb-4"><p id="messageText"></p><button id="removeMessage" class="hidden text-red-700" onclick="window.removeNotice()">Supprimer le message</button></div><div id="map" style="height:320px" class="rounded-xl mb-4"></div>
       <div class="space-y-3 mb-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center justify-between gap-3">
@@ -125,8 +368,8 @@
       </div>
     </section>
 
-    <!-- Section 2 (Bas) : Travaux en cours classés par secteur (Lecture ponctuelle getDocs) -->
-    <section class="pt-2">
+    <!-- Section 2 : Travaux -->
+    <section id="travaux" class="pt-2">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-3 flex-wrap">
           <h2 class="text-lg font-black text-sky-950 flex items-center gap-2">
@@ -138,7 +381,7 @@
             ↻
           </button>
           <button id="addWorkBtn" onclick="openWorkModal()" class="hidden bg-sky-950 hover:bg-sky-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow cursor-pointer">
-            + Ajouter un travail
+            + Ajouter des travaux
           </button>
         </div>
 
@@ -163,6 +406,7 @@
   </main>
 
   <!-- Pied de page avec liens communautaires discrets -->
+  <button type="button" class="mobile-report-action" onclick="openReportModal()">＋ Signaler un événement</button>
   <footer class="max-w-5xl mx-auto px-4 pt-12 pb-6 text-center text-xs text-slate-500 space-y-2.5">
     <div class="reunion-bar h-0.5 w-24 mx-auto rounded-full mb-3 opacity-80"></div>
     <p class="font-semibold text-sky-950/80">Infos Routes Réunion (974)</p>
@@ -184,14 +428,11 @@
     </div>
   </footer>
 
-  <!-- Bouton flottant mobile -->
-  <button onclick="openReportModal()" class="sm:hidden fixed bottom-5 right-5 z-40 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 text-slate-950 font-black px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-2 border-2 border-sky-950">
-    <span class="text-lg">+</span> Signaler un incident
-  </button>
+
 
   <!-- Modale : Nouveau Signalement -->
   <div id="reportModal" class="hidden fixed inset-0 z-50 bg-sky-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-black text-sky-950">Publier un signalement</h3>
         <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2 cursor-pointer leading-none">&times;</button>
@@ -229,6 +470,20 @@
           </div>
         </div>
 
+        <section class="rounded-xl border border-sky-200 bg-sky-50 p-3 space-y-3" aria-label="Localisation de l'événement">
+          <h4 class="font-bold text-sky-950">📍 Où se trouve l'événement ?</h4>
+          <button type="button" onclick="locateReport()" class="w-full rounded-lg bg-white border border-sky-300 p-3 text-left">📡 Utiliser ma position actuelle (GPS)</button>
+          <button type="button" onclick="openLocationMap()" class="w-full rounded-lg bg-white border border-sky-300 p-3 text-left">🗺️ Placer le point sur la carte</button>
+          <label for="placeSearch" class="block text-sm font-bold">Rechercher une commune ou une route</label>
+          <div class="flex gap-2"><input id="placeSearch" maxlength="100" placeholder="Ex : Cambaie, RN2, Saint-Denis" class="min-w-0 flex-1 rounded-lg border p-2"/><button type="button" onclick="searchReportPlace()" class="rounded-lg bg-sky-800 text-white px-3">Rechercher</button></div>
+          <p class="text-xs text-slate-600">La recherche de lieux est envoyée à OpenStreetMap (Nominatim). Ne saisissez pas de données personnelles.</p>
+          <div id="placeResults" class="space-y-1"></div>
+          <div id="reportLocationMap" class="hidden" style="height:240px;border-radius:12px;z-index:0"></div>
+          <p id="positionStatus" role="status" class="text-sm font-semibold text-sky-800">Aucune position choisie : vous pouvez publier avec une localisation approximative (commune / axe), sans marqueur précis.</p>
+          <label class="flex items-start gap-2 text-sm"><input type="checkbox" id="approxPosition"/> Position approximative (par exemple, centre de la commune)</label>
+          <button type="button" onclick="clearReportPosition()" class="text-sm underline">Retirer la position</button>
+        </section>
+
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Précisions (sens, voie bloquée...)</label>
           <textarea id="repDesc" rows="3" required maxlength="280" placeholder="Ex: Voie de droite neutralisée juste avant la sortie Grande Chaloupe sens Nord -> Ouest." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
@@ -249,7 +504,7 @@
 
   <!-- Modale : Ajouter ou modifier un travail (Admin uniquement) -->
   <div id="workModal" class="hidden fixed inset-0 z-50 bg-sky-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 id="workModalTitle" class="text-lg font-black text-sky-950">Ajouter un chantier / travail</h3>
         <button onclick="closeWorkModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2 cursor-pointer leading-none">&times;</button>
@@ -290,6 +545,23 @@
           <textarea id="workDesc" rows="3" required maxlength="260" placeholder="Ex: Réfection chaussée et basculement de circulation sur une voie." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
         </div>
 
+        <fieldset class="border border-slate-200 rounded-xl p-3 space-y-2">
+          <legend class="text-xs font-bold text-slate-700 uppercase px-1">📍 Localisation sur la carte (facultative)</legend>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openWorkLocationMap()" class="text-sm bg-slate-100 rounded-lg px-3 py-2">🗺️ Placer le point</button>
+            <button type="button" onclick="locateWork()" class="text-sm bg-slate-100 rounded-lg px-3 py-2">📡 Ma position GPS</button>
+          </div>
+          <div id="workLocationMap" class="hidden rounded-xl" style="height:230px"></div>
+          <div class="flex gap-2">
+            <input id="workPlaceSearch" type="search" placeholder="Commune ou route à La Réunion" class="min-w-0 flex-1 border rounded-lg px-2 py-2 text-sm" />
+            <button type="button" onclick="searchWorkPlace()" class="bg-slate-100 rounded-lg px-3 py-2 text-sm">Rechercher</button>
+          </div>
+          <p class="text-xs text-slate-500">La recherche est envoyée à OpenStreetMap (Nominatim).</p>
+          <div id="workPlaceResults" class="space-y-1"></div>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="workApprox" /> Position approximative</label>
+          <p id="workPositionStatus" role="status" class="text-xs text-slate-600">Aucune position : le chantier restera uniquement dans la liste.</p>
+          <button type="button" onclick="clearWorkPosition()" class="text-xs text-rose-700">Retirer la position</button>
+        </fieldset>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeWorkModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
           <button type="submit" id="submitWorkBtn" class="bg-sky-950 hover:bg-sky-900 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">Publier le chantier</button>
@@ -313,9 +585,11 @@
     const EXCLUDE_DEVICE_KEY = "irr_exclude_device"; // Exclusion dédiée de l'appareil
     const SPAM_COOLDOWN_SEC = 120;        // Délai minimum entre 2 publications (120s = 2 min)
     const AUTO_RESOLVE_VOTES = 3;         // Nombre de votes "Terminé" pour masquer un signalement
-    const REPORT_TTL_HOURS = {            // Expiration auto uniquement sur bouchons et accidents
+    const REPORT_TTL_HOURS = {            // Expiration depuis la publication
       "Bouchon / Ralentissement": 3,
-      "Accident": 2
+      "Accident": 2,
+      "Véhicule en panne": 1,
+      "Danger": 1
     };
     const ALLOWED_REPORT_TYPES = [
       "Bouchon / Ralentissement",
@@ -415,6 +689,7 @@
     }
 
     function updateAdminUI() {
+      document.getElementById("adminNoticeBtn").classList.toggle("hidden",!isAdmin); document.getElementById("removeMessage").classList.toggle("hidden",!isAdmin);
       const badge = document.getElementById('adminBadge');
       const addWorkBtn = document.getElementById('addWorkBtn');
 
@@ -537,6 +812,62 @@
       localStorage.setItem('irr_voted_reports', JSON.stringify(map));
     }
 
+    window.adminConfirm=async id=>{if(!isAdmin)return; await updateDoc(doc(db,"signalements",id),{lastConfirmedAt:serverTimestamp(),confirmations:increment(1)});showToast("Événement actualisé.");};
+    window.editReport=async id=>{if(!isAdmin)return; const r=allReports.find(x=>x.id===id); if(!r)return; const axe=prompt("Lieu / axe",r.axe); if(axe===null)return; const description=prompt("Description",r.description); if(description===null)return; await updateDoc(doc(db,"signalements",id),{axe:axe.trim(),description:description.trim()});showToast("Événement modifié.");};
+    let reportPosition={}; let map;
+    function drawMap(){
+      if(!window.L || !document.getElementById('map')) return;
+      if(!map){
+        map=L.map('map').setView([-21.115,55.536],10);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
+        window.markers=L.layerGroup().addTo(map);
+      }
+      window.markers.clearLayers();
+      allReports.filter(r=>!isReportExpired(r)&&Number.isFinite(r.lat)&&Number.isFinite(r.lng)).forEach(r=>L.circleMarker([r.lat,r.lng],{radius:9,color:({'Accident':'#dc2626','Bouchon / Ralentissement':'#ea580c','Travaux / Route barrée':'#ca8a04','Véhicule en panne':'#2563eb','Danger':'#9333ea'}[r.type]||'#475569'),fillOpacity:.85}).addTo(window.markers).bindPopup('<strong>'+escapeHtml(r.type)+'</strong><p>'+escapeHtml(r.axe)+'</p><p>'+escapeHtml(r.description)+'</p><p>'+(r.positionApprox?'Localisation approximative':'Position renseignée')+'</p>'));
+      allWorks.filter(w=>!isWorkExpired(w)&&Number.isFinite(w.lat)&&Number.isFinite(w.lng)).forEach(w=>{
+        const pin=L.divIcon({className:'admin-work-map-icon',html:'<span style="display:block;font-size:25px;line-height:32px;text-align:center;filter:drop-shadow(0 1px 2px #333)">🚧</span>',iconSize:[32,32],iconAnchor:[16,16]});
+        const marker=L.marker([w.lat,w.lng],{icon:pin}).addTo(window.markers);
+        marker.bindPopup('<strong>🚧 Travaux – '+escapeHtml(w.axe)+'</strong><p>'+escapeHtml(w.description)+'</p><p>🕒 '+escapeHtml(w.periode)+'</p><p>Fin : '+escapeHtml(formatEndDate(w))+'</p><p>✓ Publié par l’administration</p><p>'+(w.positionApprox?'Localisation approximative':'Position renseignée')+'</p>');
+      });
+    }
+
+
+    let pickerMap, pickerMarker, searchAbort;
+    function positionStatus(t){document.getElementById('positionStatus').textContent=t;}
+    function setReportPosition(lat,lng,method,approx=false){
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -21.5||lat > -20.8||lng < 55.1||lng > 56.0){positionStatus('Position hors de La Réunion ou invalide.');return false;}
+      reportPosition={lat,lng,positionMethod:method,positionApprox:approx};
+      document.getElementById('approxPosition').checked=approx;
+      positionStatus((approx?'Position approximative':'Position choisie')+' : '+lat.toFixed(5)+', '+lng.toFixed(5));
+      if(pickerMap){if(pickerMarker)pickerMarker.remove();pickerMarker=L.marker([lat,lng]).addTo(pickerMap);pickerMap.setView([lat,lng],method==='gps'?15:pickerMap.getZoom());}
+      return true;
+    }
+    window.clearReportPosition=()=>{reportPosition={};document.getElementById('approxPosition').checked=false;positionStatus('Aucune position choisie.');if(pickerMarker){pickerMarker.remove();pickerMarker=null;}};
+    window.openLocationMap=()=>{
+      const el=document.getElementById('reportLocationMap');el.classList.remove('hidden');
+      if(!window.L){positionStatus('Carte indisponible. Réessayez ou utilisez la recherche.');return;}
+      if(!pickerMap){pickerMap=L.map(el).setView([-21.115,55.536],10);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(pickerMap);pickerMap.on('click',e=>setReportPosition(e.latlng.lat,e.latlng.lng,'carte',false));}
+      setTimeout(()=>pickerMap.invalidateSize(),150);
+      if(Number.isFinite(reportPosition.lat))setReportPosition(reportPosition.lat,reportPosition.lng,reportPosition.positionMethod,reportPosition.positionApprox);
+    };
+    window.locateReport=()=>{
+      if(!navigator.geolocation){positionStatus('GPS non disponible sur cet appareil.');return;}
+      positionStatus('Recherche de votre position…');
+      navigator.geolocation.getCurrentPosition(p=>{openLocationMap();setReportPosition(p.coords.latitude,p.coords.longitude,'gps',false);},()=>positionStatus('GPS refusé ou indisponible. Choisissez un point sur la carte ou recherchez un lieu.'),{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+    };
+    document.getElementById('approxPosition').addEventListener('change',e=>{if(Number.isFinite(reportPosition.lat)){reportPosition.positionApprox=e.target.checked;positionStatus(e.target.checked?'Position approximative.':'Position choisie.');}});
+    window.searchReportPlace=async()=>{
+      const q=document.getElementById('placeSearch').value.trim(), results=document.getElementById('placeResults');results.replaceChildren();if(q.length<2){positionStatus('Saisissez au moins deux caractères.');return;}
+      if(searchAbort)searchAbort.abort();const controller=new AbortController();searchAbort=controller;positionStatus('Recherche en cours…');
+      try{const u=new URL('https://nominatim.openstreetmap.org/search');u.search=new URLSearchParams({q:q+', La Réunion, France',format:'jsonv2',limit:'5',countrycodes:'fr',viewbox:'55.1,-20.8,56.0,-21.5',bounded:'1'});const res=await fetch(u,{signal:controller.signal,headers:{'Accept-Language':'fr'}});if(!res.ok)throw Error('Recherche indisponible');const data=await res.json();if(searchAbort!==controller)return;
+      if(!data.length){positionStatus('Aucun lieu trouvé. Essayez un autre nom ou placez le point sur la carte.');return;}
+      data.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='block w-full text-left text-sm bg-white rounded border p-2';b.textContent=item.display_name;b.onclick=()=>{openLocationMap();if(setReportPosition(Number(item.lat),Number(item.lon),'recherche',true)){document.getElementById('repAxe').value=q.slice(0,60);positionStatus('Lieu trouvé : position approximative. Vous pouvez déplacer le point sur la carte.');}};results.appendChild(b);});positionStatus('Choisissez un résultat.');
+      }catch(e){if(e.name!=='AbortError')positionStatus('Recherche indisponible. Utilisez la carte manuelle.');}
+    };
+
+    window.setNotice=async()=>{if(!isAdmin)return;const t=prompt('Message à afficher en haut de page :');if(t!==null&&t.trim())await setDoc(doc(db,'annonces','principale'),{text:t.trim()});};
+    window.removeNotice=async()=>{if(isAdmin&&confirm('Supprimer ce message ?'))await deleteDoc(doc(db,'annonces','principale'));};
+    const noticeTimer=setInterval(()=>{if(!db)return;clearInterval(noticeTimer);onSnapshot(doc(db,'annonces','principale'),snap=>{const el=document.getElementById('adminMessage');el.classList.toggle('hidden',!snap.exists());document.getElementById('messageText').textContent=snap.exists()?snap.data().text:'';},()=>{});},500);
     window.shareReport = async (reportId) => {
       const rep = allReports.find(r => r.id === reportId);
       if (!rep) return;
@@ -587,9 +918,11 @@
         const resolveVotes = rep.resolveVotes || 0;
         const expired = isReportExpired(rep);
         const lastConfirmedLabel = formatClockTime(rep.lastConfirmedAt);
+        const age=Date.now()-getTimestampMs(rep.lastConfirmedAt || rep.createdAt);
+        const freshness=age<1800000?'🟢 Récent':age<3600000?'🟠 À confirmer':'🔴 Non confirmé récemment';
 
         return `
-          <article class="bg-white rounded-2xl p-4 sm:p-5 border ${expired ? 'border-rose-300 opacity-75' : 'border-slate-200/80'} shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <article id="event-${rep.id}" class="bg-white rounded-2xl p-4 sm:p-5 border ${expired ? 'border-rose-300 opacity-75' : 'border-slate-200/80'} shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="bg-sky-950 text-white text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(rep.type)}</span>
@@ -597,7 +930,7 @@
                 <span class="font-extrabold text-sm text-sky-950">${escapeHtml(rep.axe)}</span>
                 ${expired && isAdmin ? `<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2 py-0.5 rounded-full">Expiré (masqué aux visiteurs)</span>` : ''}
               </div>
-              <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p>
+              <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p><p class="text-xs">${freshness}</p>
               <div class="text-xs text-slate-400 flex flex-wrap items-center gap-2 pt-0.5">
                 <span>Par <strong class="text-slate-600">${escapeHtml(rep.auteur || 'Automobiliste 974')}</strong></span>
                 <span>•</span>
@@ -618,7 +951,7 @@
               </div>
 
               ${isAdmin ? `
-                <button onclick="window.adminResolveReport('${rep.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
+                <button onclick="window.adminConfirm('${rep.id}')" class="bg-emerald-600 text-white rounded-xl px-3 py-2">✓ Toujours là</button><button onclick="window.editReport('${rep.id}')" class="bg-indigo-100 rounded-xl px-3 py-2">✏️ Modifier</button><button onclick="window.adminResolveReport('${rep.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm cursor-pointer">
                   🗑️ Terminé (Admin)
                 </button>
               ` : `
@@ -631,6 +964,12 @@
         `;
       }).join('');
     }
+
+    // Réévalue les expirations et l'âge affiché toutes les 30 secondes.
+    setInterval(() => {
+      if (allReports.length) renderReports(); drawMap();
+      if (allWorks.length) renderWorks();
+    }, 30000);
 
     function renderWorks() {
       const list = document.getElementById('worksList');
@@ -645,7 +984,7 @@
         list.innerHTML = `
           <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80 shadow-sm md:col-span-2">
             <p class="text-sky-950 font-bold text-sm">Aucun chantier signalé dans ce secteur.</p>
-            <p class="text-slate-400 text-xs mt-1">${isAdmin ? 'Cliquez sur "+ Ajouter un travail" pour publier un chantier.' : 'Consultez les autres secteurs ou revenez vérifier avant votre départ.'}</p>
+            <p class="text-slate-400 text-xs mt-1">${isAdmin ? 'Cliquez sur "+ Ajouter des travaux" pour publier un chantier.' : 'Consultez les autres secteurs ou revenez vérifier avant votre départ.'}</p>
           </div>
         `;
         return;
@@ -689,10 +1028,10 @@
     async function loadWorks(notify = false) {
       if (!db) return;
       try {
-        const qWorks = query(collection(db, "travaux"), orderBy("createdAt", "desc"), limit(20));
+        const qWorks = query(collection(db, "travaux"), orderBy("createdAt", "desc"));
         const snapshot = await getDocs(qWorks);
         allWorks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderWorks();
+        renderWorks(); drawMap();
         if (notify) showToast("Liste des travaux actualisée.");
       } catch (err) {
         document.getElementById('configWarningText').textContent = "Erreur Firestore : " + err.message;
@@ -700,11 +1039,22 @@
       }
     }
 
+    if(db){
+      const liveWorksQuery=query(collection(db,"travaux"),orderBy("createdAt","desc"));
+      onSnapshot(liveWorksQuery,snapshot=>{
+        allWorks=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+        renderWorks();drawMap();
+      },err=>{
+        document.getElementById('configWarningText').textContent="Erreur Firestore (travaux) : "+err.message;
+        document.getElementById('configWarning').classList.remove('hidden');
+      });
+    }
     window.refreshWorksManual = () => loadWorks(true);
 
     setInterval(() => {
       if (allReports.length) renderReports();
       if (allWorks.some(w => getWorkEndMs(w) !== null)) renderWorks();
+      drawMap();
     }, 30000);
 
     window.setReportFilter = (secteur) => {
@@ -751,12 +1101,67 @@
     };
     window.closeReportModal = () => document.getElementById('reportModal').classList.add('hidden');
 
+    let workPosition={}, workPickerMap=null, workPickerMarker=null, workSearchAbort=null, workSession=0;
+    const workStatus=t=>document.getElementById('workPositionStatus').textContent=t;
+    function setWorkPosition(lat,lng,method,approx=false){
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -21.5||lat > -20.8||lng < 55.1||lng > 56.0){workStatus('Position invalide ou hors de La Réunion.');return false;}
+      workPosition={lat,lng,positionMethod:method,positionApprox:approx};
+      document.getElementById('workApprox').checked=approx;
+      workStatus((approx?'Position approximative':'Position choisie')+' : '+lat.toFixed(5)+', '+lng.toFixed(5));
+      if(workPickerMap){
+        if(workPickerMarker)workPickerMarker.remove();
+        workPickerMarker=L.marker([lat,lng]).addTo(workPickerMap);
+        workPickerMap.setView([lat,lng],method==='gps'?15:Math.max(workPickerMap.getZoom(),13));
+      }
+      return true;
+    }
+    window.clearWorkPosition=()=>{
+      workPosition={};document.getElementById('workApprox').checked=false;
+      workStatus('Aucune position : le chantier restera uniquement dans la liste.');
+      if(workPickerMarker){workPickerMarker.remove();workPickerMarker=null;}
+    };
+    window.openWorkLocationMap=()=>{
+      const el=document.getElementById('workLocationMap');el.classList.remove('hidden');
+      if(!window.L){workStatus('Carte indisponible. Réessayez plus tard.');return;}
+      if(!workPickerMap){
+        workPickerMap=L.map(el).setView([-21.115,55.536],10);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(workPickerMap);
+        workPickerMap.on('click',e=>setWorkPosition(e.latlng.lat,e.latlng.lng,'carte',false));
+      }
+      setTimeout(()=>{if(workPickerMap)workPickerMap.invalidateSize();},150);
+      if(Number.isFinite(workPosition.lat))setWorkPosition(workPosition.lat,workPosition.lng,workPosition.positionMethod,workPosition.positionApprox);
+    };
+    window.locateWork=()=>{
+      if(!navigator.geolocation){workStatus('GPS non disponible.');return;}
+      const session=workSession;workStatus('Recherche de votre position…');
+      navigator.geolocation.getCurrentPosition(p=>{if(session!==workSession)return;openWorkLocationMap();setWorkPosition(p.coords.latitude,p.coords.longitude,'gps',false);},()=>{if(session===workSession)workStatus('GPS refusé ou indisponible. Utilisez la carte ou la recherche.');},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+    };
+    document.getElementById('workApprox').addEventListener('change',e=>{if(Number.isFinite(workPosition.lat)){workPosition.positionApprox=e.target.checked;workStatus(e.target.checked?'Position approximative.':'Position choisie.');}});
+    window.searchWorkPlace=async()=>{
+      const q=document.getElementById('workPlaceSearch').value.trim(), results=document.getElementById('workPlaceResults');
+      results.replaceChildren();if(q.length<2){workStatus('Saisissez au moins deux caractères.');return;}
+      if(workSearchAbort)workSearchAbort.abort();const controller=new AbortController();workSearchAbort=controller;const session=workSession;workStatus('Recherche en cours…');
+      try{
+        const u=new URL('https://nominatim.openstreetmap.org/search');
+        u.search=new URLSearchParams({q:q+', La Réunion, France',format:'jsonv2',limit:'5',countrycodes:'fr',viewbox:'55.1,-20.8,56.0,-21.5',bounded:'1'});
+        const res=await fetch(u,{signal:controller.signal,headers:{'Accept-Language':'fr'}});
+        if(!res.ok)throw Error('Recherche indisponible');
+        const data=await res.json();if(workSearchAbort!==controller||session!==workSession)return;
+        if(!data.length){workStatus('Aucun lieu trouvé. Essayez un autre nom ou placez le point sur la carte.');return;}
+        data.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='block w-full text-left text-sm bg-slate-100 rounded-lg p-2';b.textContent=item.display_name;b.onclick=()=>{openWorkLocationMap();if(setWorkPosition(Number(item.lat),Number(item.lon),'recherche',true))results.replaceChildren();};results.appendChild(b);});
+        workStatus('Choisissez un résultat. La position issue de la recherche est approximative.');
+      }catch(err){if(err.name!=='AbortError'&&session===workSession)workStatus('Recherche indisponible. Réessayez ou utilisez la carte.');}
+    };
+
     window.openWorkModal = (workId = null) => {
       if (!isAdmin) return;
       const form = document.getElementById('workForm');
       const idInput = document.getElementById('workIdInput');
       const titleEl = document.getElementById('workModalTitle');
       const submitBtn = document.getElementById('submitWorkBtn');
+      workSession++; if(workSearchAbort)workSearchAbort.abort(); clearWorkPosition();
+      document.getElementById('workLocationMap').classList.add('hidden');
+      document.getElementById('workPlaceSearch').value=''; document.getElementById('workPlaceResults').replaceChildren();
 
       if (workId) {
         const work = allWorks.find(w => w.id === workId);
@@ -767,6 +1172,7 @@
         document.getElementById('workPeriode').value = work.periode || '';
         document.getElementById('workEndAt').value = toDateTimeLocalValue(getWorkEndMs(work));
         document.getElementById('workDesc').value = work.description || '';
+        if(Number.isFinite(work.lat)&&Number.isFinite(work.lng)){openWorkLocationMap();setWorkPosition(work.lat,work.lng,work.positionMethod||'carte',!!work.positionApprox);}
         titleEl.textContent = 'Modifier le chantier / travail';
         submitBtn.textContent = 'Enregistrer les modifications';
       } else {
@@ -780,6 +1186,7 @@
     };
     window.closeWorkModal = () => {
       document.getElementById('workModal').classList.add('hidden');
+      workSession++; if(workSearchAbort)workSearchAbort.abort();
       document.getElementById('workIdInput').value = '';
     };
 
@@ -812,16 +1219,20 @@
         description: document.getElementById('repDesc').value.trim(),
         auteur: document.getElementById('repAuteur').value.trim() || (isAdmin ? 'Admin 974' : 'Automobiliste 974'),
         confirmations: 1,
+        ...reportPosition,
+        sourceInfo: "non_precise",
         resolveVotes: 0,
         createdAt: serverTimestamp()
       };
 
       try {
+        const duplicate=allReports.find(r=>r.type===newReport.type && r.secteur===newReport.secteur && r.axe.trim().toLowerCase()===newReport.axe.toLowerCase() && Date.now()-getTimestampMs(r.createdAt)<900000);
+        if(duplicate && confirm("Un événement similaire a été publié il y a moins de 15 minutes. Cliquez sur OK pour confirmer qu'il est toujours là, ou Annuler pour publier un nouveau signalement.")){await updateDoc(doc(db,"signalements",duplicate.id),{confirmations:increment(1),lastConfirmedAt:serverTimestamp()}); window.closeReportModal(); showToast("Événement confirmé."); return;}
         await addDoc(collection(db, "signalements"), newReport);
         if (!isAdmin) {
           localStorage.setItem('irr_last_post_ts', String(Date.now()));
         }
-        document.getElementById('reportForm').reset();
+        document.getElementById('reportForm').reset(); clearReportPosition();
         window.closeReportModal();
         showToast("Signalement publié en direct !");
       } catch (err) {
@@ -853,7 +1264,11 @@
         axe: document.getElementById('workAxe').value.trim(),
         periode: document.getElementById('workPeriode').value.trim(),
         endAt: endMs,
-        description: document.getElementById('workDesc').value.trim()
+        description: document.getElementById('workDesc').value.trim(),
+        lat: Number.isFinite(workPosition.lat) ? workPosition.lat : null,
+        lng: Number.isFinite(workPosition.lng) ? workPosition.lng : null,
+        positionMethod: workPosition.positionMethod || null,
+        positionApprox: !!workPosition.positionApprox
       };
 
       try {
@@ -953,7 +1368,7 @@
       const qReports = query(collection(db, "signalements"), orderBy("createdAt", "desc"), limit(40));
       onSnapshot(qReports, (snapshot) => {
         allReports = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderReports();
+        renderReports(); drawMap();
       }, (err) => {
         document.getElementById('configWarningText').textContent = "Erreur Firestore : " + err.message;
         document.getElementById('configWarning').classList.remove('hidden');
