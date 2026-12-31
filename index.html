@@ -263,7 +263,7 @@
 <style>
 #v6tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.v6btn{border:1px solid #94a3b8;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600;background:#f8fafc;color:#172554}#v6dialog{border:0;border-radius:18px;padding:22px;width:min(95vw,650px);max-height:90vh;overflow:auto;color:#10243a;background:white;z-index:5000}#v6dialog::backdrop{background:#0f172a99}#v6dialog label{display:block;margin:10px 0}#v6dialog input,#v6dialog select,#v6dialog textarea{display:block;width:100%;border:1px solid #94a3b8;border-radius:8px;padding:8px}#v6dialog menu{display:flex;flex-wrap:wrap;gap:8px;padding:0}#v6map{height:250px;margin:10px 0;border-radius:12px}#adminMessage[data-level=info]{background:#dbeafe;color:#1e3a8a}#adminMessage[data-level=warning]{background:#fef3c7;color:#78350f}#adminMessage[data-level=danger]{background:#fee2e2;color:#991b1b}#adminMessage[data-level=success]{background:#d1fae5;color:#065f46}
 .home-overview{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}.home-overview>div{background:white;border:1px solid #dce5eb;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:5px}.home-overview>div span{font-size:12px;font-weight:700;color:#476174}.home-overview strong{font-size:26px;line-height:1;color:#0c4a6e}.home-overview p{grid-column:1/-1;font-size:12px;color:#526b7b;margin:0}.work-state-filter{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:700;color:#164e63}.quick-nav a{min-width:0}.quick-nav a:focus-visible,.hero-report-button:focus-visible{outline:3px solid #e99a24;outline-offset:3px}@media(max-width:480px){.quick-nav{gap:6px}.quick-nav a{font-size:11px;padding:10px 4px}.home-overview>div{padding:10px}.home-overview>div span{font-size:11px}.work-state-filter{flex-wrap:wrap}}
-</style><meta name="application-version" content="7">
+</style><meta name="application-version" content="8">
 </head>
 <body class="bg-gradient-to-b from-sky-50/70 via-slate-50 to-emerald-50/30 text-slate-900 min-h-screen pb-24">
 <!-- Toast de confirmation visuelle -->
@@ -288,6 +288,7 @@
 </div>
 </div>
 <div class="header-actions">
+<button type="button" id="enableNotificationsBtn" onclick="enablePushNotifications()" style="border:1px solid #7dd3fc;background:#e0f2fe;color:#075985;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:800">🔔 Activer les alertes</button>
 <button type="button" class="hidden admin-pill" id="adminBadge" onclick="toggleAdmin()">ADMIN ACTIF · Déconnexion</button>
 </div>
 </div>
@@ -543,6 +544,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
     // =========================================================================
     // RÉGLAGES GÉNÉRAUX, ANTI-SPAM & EXPIRATION AUTO
     // =========================================================================
@@ -569,6 +571,43 @@
       storageBucket: "infos-routes-reunion.firebasestorage.app",
       messagingSenderId: "323157121074",
       appId: "1:323157121074:web:87f916d2b93d68b79b442b"
+    };
+
+    // V8 — Notifications push Firebase Cloud Messaging.
+    const VAPID_PUBLIC_KEY = "BL0bCUc-8zYKCB51E24HoU3LxUh9F63tK-3S2JNRD9q_I_ANmv7-Tw6mKr4dvFIONy8wSynNZXXmDVa7JzKkX7Q";
+    let messaging = null;
+    let pushRegistration = null;
+
+    window.enablePushNotifications = async () => {
+      const button = document.getElementById('enableNotificationsBtn');
+      if (!('serviceWorker' in navigator) || !('Notification' in window)) {
+        showToast('Les notifications ne sont pas prises en charge par ce navigateur.', 'error'); return;
+      }
+      if (!db || !messaging) {
+        showToast('Le service de notifications n’est pas encore prêt. Rechargez la page.', 'error'); return;
+      }
+      try {
+        button.disabled = true; button.textContent = 'Activation…';
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          showToast('Autorisation des notifications refusée. Vous pourrez la modifier dans le navigateur.', 'error');
+          button.textContent = '🔔 Activer les alertes'; button.disabled = false; return;
+        }
+        pushRegistration = await navigator.serviceWorker.register('./fcm/firebase-messaging-sw.js', { scope: './' });
+        const token = await getToken(messaging, { vapidKey: VAPID_PUBLIC_KEY, serviceWorkerRegistration: pushRegistration });
+        if (!token) throw new Error('Firebase n’a pas fourni de jeton pour cet appareil.');
+        await setDoc(doc(db, 'fcmTokens', token), {
+          token, platform: 'web', userAgent: navigator.userAgent,
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(), active: true
+        }, { merge: true });
+        button.textContent = '🔔 Alertes activées';
+        button.style.background = '#dcfce7'; button.style.color = '#166534'; button.style.borderColor = '#86efac';
+        showToast('Notifications activées sur cet appareil.');
+      } catch (error) {
+        console.error('FCM activation error:', error);
+        showToast('Activation impossible : ' + (error?.message || 'erreur inconnue'), 'error');
+        button.textContent = '🔔 Activer les alertes'; button.disabled = false;
+      }
     };
 
     let db = null;
@@ -1505,6 +1544,14 @@
     try {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
+      if (await isSupported()) {
+        messaging = getMessaging(app);
+        onMessage(messaging, payload => {
+          const title = payload.notification?.title || 'Infos Routes Réunion';
+          const body = payload.notification?.body || 'Une nouvelle information routière est disponible.';
+          showToast(title + ' — ' + body);
+        });
+      }
 
       trackSessionVisit(db);
       loadWorks();
